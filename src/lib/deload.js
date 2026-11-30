@@ -160,6 +160,7 @@ export function deloadPlanFor(entries, d, day, name, location = "equinox") {
 // From Hark's review of the Nov 2, 2026 coach report (Sep 26 to Nov 1), plus
 // what each lift's own log shows. One line each, with the detail behind a tap.
 const RIR_RULE = "Stop the first sets 1 to 2 reps short instead of going to failure, so later sets keep their reps.";
+const FAILURE_RULE = "Take every set to failure (RIR 0). Rest about 2 minutes so the later sets keep their reps.";
 const PROGRESSION_RULE = "When every set hits the top of the rep range at the target RIR, add the smallest increment next session.";
 const REST_RULE = "Rest 2 to 3 minutes between sets on this compound.";
 const SIDE_DELT = "Add 2 to 3 sets of side-delt work a week next block. One more set here covers most of it.";
@@ -171,9 +172,9 @@ const REVIEW = {
   "Leg Extension Machine": { short: "Add load, it has stalled", addLoad: true, why: "Stuck at the same weight. Add the smallest step and rebuild the reps." },
   "DB Overhead Tricep Extension": { short: "Add load, it has stalled", addLoad: true, why: "Stuck at the same weight. Add the smallest step and rebuild the reps." },
   "Reverse Pec Deck": { short: "Add load, it has stalled", addLoad: true, why: "Stuck at the same weight. Add the smallest step and rebuild the reps." },
-  "Incline DB Curl": { short: "Stop set 1 two reps short", why: "25 x 12, then 7, then 6. Reps collapse when the first set goes to failure." },
+  "Incline DB Curl": { short: "Every set to failure, rest 2 min", why: "25 x 12, then 7, then 6. Some drop is normal at failure; a longer rest keeps it smaller." },
   "DB Bulgarian Split Squat": { short: "Stop set 1 two reps short", why: "80 x 10, then 8, then 5. Reps collapse when the first set goes to failure." },
-  "Seated Leg Curl Machine": { short: "Stop set 1 two reps short", why: "140 x 15, then 11, then 10. Reps collapse when the first set goes to failure." },
+  "Seated Leg Curl Machine": { short: "Every set to failure, rest 2 min", why: "140 x 15, then 11, then 10. Some drop is normal at failure; a longer rest keeps it smaller." },
   "DB Lateral Raise": { short: "Add one set next block", sideDelt: true, why: SIDE_DELT },
   "Cable Lateral Raise": { short: "Add one set next block", sideDelt: true, why: SIDE_DELT },
 };
@@ -199,9 +200,13 @@ export function buildCue(entries, ex, startDate, location = "equinox") {
   }
   if (r) detail.push(r.why);
   const collapse = top ? repCollapse(top.sets) : null;
-  if (!short && collapse) { short = "Stop set 1 two reps short"; detail.push(`Last time: ${collapse}. Reps collapse when the first set goes to failure.`); }
-  if (!short) short = ex.type === "compound" ? "Rest 2 to 3 min, leave 1 to 2 reps" : "Top of the range at target RIR, then add";
-  detail.push(RIR_RULE);
+  const iso = ex.type !== "compound";
+  if (!short && collapse) {
+    if (iso) { short = "Every set to failure, rest 2 min"; detail.push(`Last time: ${collapse}. Some drop is normal at failure; a longer rest keeps it smaller.`); }
+    else { short = "Stop set 1 two reps short"; detail.push(`Last time: ${collapse}. Reps collapse when the first set goes to failure.`); }
+  }
+  if (!short) short = iso ? "Every set to failure, then add" : "Rest 2 to 3 min, leave 1 to 2 reps";
+  detail.push(iso ? FAILURE_RULE : RIR_RULE);
   if (ex.type === "compound") detail.push(REST_RULE);
   detail.push(PROGRESSION_RULE);
   return { name: ex.name, short, detail: [...new Set(detail)], target, sideDelt: !!r?.sideDelt };

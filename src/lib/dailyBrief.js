@@ -26,7 +26,7 @@ export const BRIEF_QUOTES = [
   "Progressive overload is the whole game. Beat your last log by one rep or one plate.",
   "Big chest, capped shoulders, strong glutes. Build them one honest set at a time.",
   "The bar does not care how you feel. Your log does not lie. Go get the numbers.",
-  "Leave one or two reps in the tank on the big lifts. Take the last set of isolations to the edge.",
+  "Leave one or two reps in the tank on the big lifts. Take every isolation set to failure.",
   "Muscle bear season. Eat big, lift heavy, sleep deep.",
   "Your future self is going to be so glad you did not skip today.",
   "Warm up like you mean it, then attack the first working set.",
