@@ -7,7 +7,7 @@ import { nextBlockTarget } from "./deload.js";
 import { capSuggestion, gymLoadStep, machineMax, snapToStep } from "./equipment.js";
 
 // ── RIR FEEDBACK (movement-type aware) ────────────────────────────────────────
-// Compounds: leave 1–2 in the tank. Isolation: failure OK on the last set.
+// Compounds: leave 1–2 in the tank. Isolation: every set to failure (Sean, Nov 30, 2026).
 export function rirFeedback(rir, type, isLastSet) {
   if (rir === "" || rir === null || rir === undefined) return null;
   const r = parseInt(rir);
@@ -18,12 +18,9 @@ export function rirFeedback(rir, type, isLastSet) {
     return { color: C.amber, msg: "↑ Push a bit harder" };
   } else {
     // isolation
-    if (isLastSet) {
-      if (r <= 1) return { color: C.green, msg: "✓ Failure earned here" };
-      return { color: C.amber, msg: "↑ Push closer to failure" };
-    }
-    if (r <= 2) return { color: C.green, msg: "✓ Good effort" };
-    return { color: C.amber, msg: "↑ A little harder" };
+    if (r === 0) return { color: C.green, msg: "✓ To failure" };
+    if (r === 1) return { color: C.amber, msg: "↑ One more rep was there" };
+    return { color: C.amber, msg: "↑ Take it to failure" };
   }
 }
 
@@ -383,7 +380,7 @@ function suggestProgressionCore(entries, mvName, repsTarget, type, opts = {}) {
     return {
       action: "hold", calibrate: true,
       weight: topSet.w, lastWeight: topSet.w, lastDate,
-      reason: `First time on ${here}'s machine. Last logged at ${from}: ${topSet.w} x ${topSet.r}. Machines differ, so use that only as a starting point. Pick the load that lands you in ${repsTarget} with 1 to 2 reps in reserve, log it exactly as the stack reads, and from next time on the suggestion comes from ${here}'s own numbers.`,
+      reason: `First time on ${here}'s machine. Last logged at ${from}: ${topSet.w} x ${topSet.r}. Machines differ, so use that only as a starting point. Pick the load that lands you in ${repsTarget} ${type === "compound" ? "with 1 to 2 reps in reserve" : "taken to failure"}, log it exactly as the stack reads, and from next time on the suggestion comes from ${here}'s own numbers.`,
     };
   }
 

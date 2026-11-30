@@ -1,7 +1,7 @@
 
 
 // ── PROGRAM DATA ──────────────────────────────────────────────────────────────
-// type: "compound" (leave 1–2 RIR) or "isolation" (failure OK on last set)
+// type: "compound" (leave 1–2 RIR) or "isolation" (every set to failure)
 // muscle: primary muscle group for weekly volume tracking
 export const PROGRAM = {
   // Restructured Sep 29, 2026: chest and glutes each trained twice per cycle, side
