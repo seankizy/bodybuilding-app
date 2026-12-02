@@ -1703,7 +1703,7 @@ The totals MUST equal the sum of the items. Do not let the totals disagree with 
             }],
           }),
         });
-        const data = await resp.json();
+        const data = await readApiJson(resp);
         if (data.error) throw new Error(data.error.message || "API error");
         if (data.stop_reason === "max_tokens") {
           setAiError("The response was too long and got cut off (hit the token limit). Try a simpler description, or use manual entry below.");
@@ -1761,11 +1761,31 @@ The totals MUST equal the sum of the items. Do not let the totals disagree with 
         setAiLoading(false);
       }
     }
-    function handlePhotoSelect(file) {
+    // Shrink to 1568px on the long edge as JPEG before sending. A full-size iPhone
+    // photo (or HEIC) is over Vercel's 4.5 MB body limit and Anthropic's image rules.
+    async function handlePhotoSelect(file) {
       if (!file) return;
-      const reader = new FileReader();
-      reader.onload = e => setFoodPhoto({ dataUrl: e.target.result, mediaType: file.type || "image/jpeg" });
-      reader.readAsDataURL(file);
+      setAiError("");
+      try {
+        const url = URL.createObjectURL(file);
+        const img = await new Promise((ok, bad) => { const i = new Image(); i.onload = () => ok(i); i.onerror = bad; i.src = url; });
+        const scale = Math.min(1, 1568 / Math.max(img.naturalWidth, img.naturalHeight));
+        const cv = document.createElement("canvas");
+        cv.width = Math.round(img.naturalWidth * scale); cv.height = Math.round(img.naturalHeight * scale);
+        cv.getContext("2d").drawImage(img, 0, 0, cv.width, cv.height);
+        URL.revokeObjectURL(url);
+        setFoodPhoto({ dataUrl: cv.toDataURL("image/jpeg", 0.85), mediaType: "image/jpeg" });
+      } catch {
+        setAiError("Couldn't read that photo. Try taking it again, or describe the meal instead.");
+      }
+    }
+    async function readApiJson(resp) {
+      const raw = await resp.text();
+      try { return JSON.parse(raw); } catch {
+        if (resp.status === 413) throw new Error("That photo was too big to send. Remove it and add it again.");
+        if (resp.status === 504) throw new Error("The estimate took too long. Try again, or describe the meal instead.");
+        throw new Error(`Server error (${resp.status}). Try again, or describe the meal instead.`);
+      }
     }
     async function aiLogFood() {
       if (!aiDescription.trim()) return;
@@ -2188,6 +2208,7 @@ The totals MUST equal the sum of the items. Do not let the totals disagree with 
                       style={{ width: "100%", marginTop: 8, padding: "11px", borderRadius: 10, background: aiLoading ? C.surface : STONE.primary, border: "none", color: aiLoading ? C.textDim : C.ink, fontSize: 12, fontWeight: 600, cursor: "pointer", fontFamily: SANS }}>
                       {aiLoading ? "Searching for nutrition data…" : "Estimate & Log from Photo"}
                     </button>
+                    {aiError && <div style={{ marginTop: 8, fontSize: 12, color: C.red, fontFamily: SANS }}>{aiError}</div>}
                   </>
                 )}
               </div>
