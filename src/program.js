@@ -361,7 +361,7 @@ export const SLOT_ALTERNATIVES = {
   "4.B": ["Chest-Supported Row (Machine)", "Dumbbell Row", "T-Bar Row"],
   "4.C": ["Low Cable Row (functional trainer)", "Chest-Supported Row (Machine)", "Dumbbell Row"],
   "4.D": ["DB Lateral Raise", "Machine Lateral Raise"],
-  "4.E": ["Cable Reverse Fly (high pulleys)", "Rear Delt DB Fly (Bent-Over)"],
+  "4.E": ["Cable Reverse Fly (high pulleys)", "Rear Delt DB Fly (Bent-Over)", "Pec Deck"],
   "4.F": ["DB Curl", "Preacher Curl (EZ Bar)", "Cable Curl"],
   "4.G": ["Cable Rope Hammer Curl", "DB Curl"],
   "6.A": ["Smith Machine Squat (feet forward)", "Hack Squat Machine", "Leg Press Machine", "Front Squat"],
