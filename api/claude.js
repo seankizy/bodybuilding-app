@@ -1,8 +1,11 @@
 // Server-side proxy to Anthropic so the API key never reaches the browser.
-// Env: ANTHROPIC_API_KEY, APP_PASSCODE
+// Env: ANTHROPIC_API_KEY, APP_PASSCODE, optional ANTHROPIC_MODEL
+// The model is chosen here, in one place, never by the browser. To move to a
+// newer model later, set ANTHROPIC_MODEL in Vercel (no code change needed).
+// claude-sonnet-4-5 was retired Nov 30, 2026; Anthropic's replacement is claude-sonnet-5-5.
 const { checkPasscode } = require("./_auth");
 
-const ALLOWED_MODELS = new Set(["claude-sonnet-4-5"]);
+const DEFAULT_MODEL = "claude-sonnet-5-5";
 const MAX_TOKENS = 3000;
 
 module.exports = async (req, res) => {
@@ -12,8 +15,13 @@ module.exports = async (req, res) => {
   if (!key) return res.status(500).json({ error: { message: "ANTHROPIC_API_KEY is not set on the server." } });
 
   const body = typeof req.body === "string" ? JSON.parse(req.body) : (req.body || {});
-  if (!ALLOWED_MODELS.has(body.model)) return res.status(400).json({ error: { message: "Model not allowed" } });
+  body.model = process.env.ANTHROPIC_MODEL || DEFAULT_MODEL;
   body.max_tokens = Math.min(Number(body.max_tokens) || 1000, MAX_TOKENS);
+  // Sonnet 5.5 thinks by default, which eats max_tokens and adds latency.
+  // between_tools = no up-front thinking; medium effort keeps food estimates quick.
+  if (!body.thinking) body.thinking = { type: "between_tools" };
+  body.output_config = { effort: "medium", ...(body.output_config || {}) };
+  delete body.temperature; delete body.top_p; delete body.top_k;
 
   try {
     const upstream = await fetch("https://api.anthropic.com/v1/messages", {

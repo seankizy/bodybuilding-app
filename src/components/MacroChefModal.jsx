@@ -26,7 +26,7 @@ export function MacroChefModal({ remaining, onResult, onClose }) {
         method: "POST",
         headers: appHeaders(),
         body: JSON.stringify({
-          model: "claude-sonnet-4-5", max_tokens: 1200,
+          max_tokens: 1200,
           system: `You are a nutrition-focused personal chef. Give practical, specific meal suggestions that hit macro targets.
 
 Respond in TWO parts:
@@ -38,7 +38,7 @@ Respond in TWO parts:
       });
       const data = await res.json();
       if (data.error) throw new Error(data.error.message);
-      const fullText = data.content?.find(b => b.type === "text")?.text || "";
+      const fullText = (data.content ?? []).filter(b => b.type === "text").map(b => b.text).join("\n").trim();
 
       // Pull the trailing JSON block out for structured logging; keep the rest as the readable response
       const jsonMatch = fullText.match(/\{[^{}]*"name"[^{}]*\}/);

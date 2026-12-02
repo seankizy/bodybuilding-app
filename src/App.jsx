@@ -1675,7 +1675,6 @@ function AppInner({ onBrief }) {
           method: "POST",
           headers: appHeaders(),
           body: JSON.stringify({
-            model: "claude-sonnet-4-5",
             max_tokens: 3000,
             tools: [{ type: "web_search_20250305", name: "web_search", max_uses: 3 }],
             messages: [{
@@ -1795,7 +1794,6 @@ The totals MUST equal the sum of the items. Do not let the totals disagree with 
           method: "POST",
           headers: appHeaders(),
           body: JSON.stringify({
-            model: "claude-sonnet-4-5",
             max_tokens: 3000,
             tools: [{ type: "web_search_20250305", name: "web_search", max_uses: 5 }],
             messages: [{ role: "user", content: `Log macros for this food: "${aiDescription}"
@@ -1816,7 +1814,7 @@ Respond with ONLY this JSON object as your final message, no markdown, no other 
 The totals MUST equal the sum of the items. Do not let the totals disagree with the breakdown.` }],
           }),
         });
-        const data = await resp.json();
+        const data = await readApiJson(resp);
         if (data.error) throw new Error(data.error.message || "API error");
         if (data.stop_reason === "max_tokens") {
           setAiError("The response was too long and got cut off (hit the token limit). Try a simpler description, or use manual entry below.");
