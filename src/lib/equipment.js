@@ -99,12 +99,14 @@ export function loadLoadSteps() {
   }
   return out;
 }
+// Travel gyms load in kg: plates and stacks move in 2.5 kg jumps unless set per movement.
+export const KG_STEP_LB = 2.5 * 2.20462;
 export function gymLoadStep(location, name) {
   if (!location || !name) return null;
   const table = loadLoadSteps()[location] ?? {};
   const want = nameKey(name);
   for (const [k, v] of Object.entries(table)) if (nameKey(k) === want) return v;
-  return null;
+  return location === "travel" ? KG_STEP_LB : null;
 }
 export function setGymLoadStep(location, name, step) {
   const stored = readSteps();

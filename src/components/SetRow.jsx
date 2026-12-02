@@ -1,9 +1,11 @@
+import { useState } from "react";
 import { Check, RotateCcw, X } from "../icons.jsx";
+import { lbToKgStr, kgToLbStr } from "../lib/units.js";
 import { C, SANS, MONO, STONE, INK, DONE_ROW } from "../theme.js";
 import { rirFeedback } from "../lib/training.js";
 
 // SetRow with weight, reps, RIR selector, and movement-type-aware feedback
-export function SetRow({ num, weight, reps, rir, repsTarget, type, isLastSet, done, color, ghost, onW, onR, onRIR, onDelete, onDone }) {
+export function SetRow({ unit = "lb", num, weight, reps, rir, repsTarget, type, isLastSet, done, color, ghost, onW, onR, onRIR, onDelete, onDone }) {
   const repRange = (() => {
     if (!repsTarget) return null;
     // Handle split format: "2×10-12, 2×15-20" — pick the range for this set number
@@ -35,7 +37,13 @@ export function SetRow({ num, weight, reps, rir, repsTarget, type, isLastSet, do
   // Ghost values: the previous session's numbers for this set, shown as placeholder
   // text while a field is empty. "Repeat" copies them into the empty fields.
   const has = v => v !== "" && v !== null && v !== undefined;
-  const gW = ghost && has(ghost.w) ? String(ghost.w) : null;
+  const kg = unit === "kg";
+  const gW = ghost && has(ghost.w) ? String(ghost.w) : null; // stored lb, used by Repeat
+  const gWShown = gW && kg ? lbToKgStr(gW) : gW;
+  // In kg the typed text is kept while editing ("22." must survive), stored as lb.
+  const [draft, setDraft] = useState(null);
+  const shownW = kg ? (draft ?? (has(weight) ? lbToKgStr(weight) : "")) : weight;
+  const changeW = v => { if (kg) { setDraft(v); onW(v === "" ? "" : kgToLbStr(v)); } else onW(v); };
   const gR = ghost && has(ghost.r) ? String(ghost.r) : null;
   const gRIR = ghost && has(ghost.rir) ? String(ghost.rir) : null;
   const canRepeat = (gW && !has(weight)) || (gR && !has(reps)) || (gRIR && !has(rir));
@@ -51,8 +59,8 @@ export function SetRow({ num, weight, reps, rir, repsTarget, type, isLastSet, do
         <div style={{ width: 34, height: 34, borderRadius: 9, background: C.surface2, display: "flex", alignItems: "center", justifyContent: "center", fontSize: 15, fontWeight: 600, color: C.textMid, fontFamily: SANS, flexShrink: 0 }}>{num}</div>
         <div style={{ flex: 1, display: "flex", flexDirection: "column", alignItems: "center", gap: 3 }}>
           <div style={{ fontSize: 12, letterSpacing: 0.2, color: C.textDim, fontFamily: SANS }}>Weight</div>
-          <input className="wj-set-input" type="number" inputMode="decimal" value={weight} onChange={e => onW(e.target.value)} placeholder={gW ?? "0"} style={setInput(color)} />
-          <div style={{ fontSize: 12, color: C.textDim, fontFamily: SANS }}>lbs</div>
+          <input className="wj-set-input" type="number" inputMode="decimal" value={shownW} onChange={e => changeW(e.target.value)} onBlur={() => setDraft(null)} placeholder={gWShown ?? "0"} style={setInput(color)} />
+          <div style={{ fontSize: 12, color: C.textDim, fontFamily: SANS }}>{kg ? "kg" : "lbs"}</div>
         </div>
         <div style={{ color: C.textFaint, fontSize: 15, fontWeight: 400 }}>×</div>
         <div style={{ flex: 1, display: "flex", flexDirection: "column", alignItems: "center", gap: 3 }}>
