@@ -28,6 +28,7 @@ import { MachinesScreen } from "./components/Machines.jsx";
 import { machineFor } from "./lib/machines.js";
 import { BackBtn, GhostBtn, MvCard, Pill, SectionLabel, Shell, SwapSheet, TopBar, WarmupItem } from "./components/ui.jsx";
 import { SetRow } from "./components/SetRow.jsx";
+import { fmtW, unitFor, unitText } from "./lib/units.js";
 import { bigInput, btnStyle, ghostInput, labelStyle, modalInput, noteArea } from "./components/styles.js";
 
 // ── MAIN APP ──────────────────────────────────────────────────────────────────
@@ -1026,13 +1027,13 @@ function AppInner({ onBrief }) {
             <div style={{ display: "flex", flexWrap: "wrap", gap: 6 }}>
               {last.sets.map((s, i) => (
                 <span key={i} style={{ fontSize: 12, fontFamily: SANS, fontWeight: 600, padding: "4px 9px", borderRadius: 7, background: C.surface2, color: "rgba(238,233,224,0.53)" }}>
-                  {s.w ? `${s.w}lbs` : "BW"}×{s.r || "?"}
+                  {s.w ? `${fmtW(s.w, here)}${unitFor(here) === "kg" ? "kg" : "lbs"}` : "BW"}×{s.r || "?"}
                 </span>
               ))}
             </div>
             {(last.cross || over) && (
               <div style={{ fontSize: 12, color: C.textMid, fontFamily: SANS, marginTop: 6, lineHeight: 1.5 }}>
-                {last.cross ? "Different machine, so these loads are only a reference." : ""}{over ? ` This machine maxes out at ${mx} lb.` : ""}
+                {last.cross ? "Different machine, so these loads are only a reference." : ""}{over ? unitText(` This machine maxes out at ${mx} lb.`, here) : ""}
               </div>
             )}
           </div>
@@ -1079,12 +1080,12 @@ function AppInner({ onBrief }) {
                 </div>
                 {sug.weight > 0 && (
                   <div style={{ fontSize: 15, fontWeight: 600, color: accent, fontFamily: MONO, fontVariantNumeric: "tabular-nums" }}>
-                    {sug.weight} lbs
+                    {unitText(`${sug.weight} lbs`, activeEntry.location ?? "equinox")}
                   </div>
                 )}
               </div>
               <div style={{ fontSize: 12, color: C.textMid, fontFamily: SANS, lineHeight: 1.5 }}>
-                {sug.reason}
+                {unitText(sug.reason, activeEntry.location ?? "equinox")}
               </div>
               {COACH_NOTES[canonName(activeMv.name)] && sug.action !== "coach" && !loggedSince(entries.filter(e => e.id !== activeEntry.id), activeMv.name, COACH_SINCE) && (
                 <div style={{ fontSize: 12, color: C.warn, fontFamily: SANS, lineHeight: 1.5, marginTop: 6 }}>
@@ -1098,7 +1099,7 @@ function AppInner({ onBrief }) {
                     updateMovement(activeEntry.id, activeMv.id, { sets: next });
                   }}
                   style={{ marginTop: 10, padding: "8px 14px", borderRadius: 9, background: accent, border: "none", color: C.ink, fontSize: 12, fontWeight: 600, cursor: "pointer", fontFamily: SANS }}>
-                  Apply {sug.weight} lbs to unlogged sets
+                  Apply {unitText(`${sug.weight} lbs`, activeEntry.location ?? "equinox")} to unlogged sets
                 </button>
               )}
               {!(progEx?.bodyweight ?? activeMv.bodyweight) && (() => {
@@ -1106,7 +1107,7 @@ function AppInner({ onBrief }) {
                 const mx = machineMax(here, activeMv.name);
                 return (
                   <div style={{ display: "flex", alignItems: "center", justifyContent: "space-between", gap: 8, marginTop: 10, fontSize: 12, color: C.textDim, fontFamily: SANS }}>
-                    <span>{LOCATIONS[here]?.short ?? here} · {mx ? `machine max ${mx} lb` : "no machine max set"}{gymLoadStep(here, activeMv.name) ? ` · ${gymLoadStep(here, activeMv.name)} lb jumps` : ""}</span>
+                    <span>{LOCATIONS[here]?.short ?? here} · {mx ? unitText(`machine max ${mx} lb`, here) : "no machine max set"}{gymLoadStep(here, activeMv.name) ? unitText(` · ${Math.round(gymLoadStep(here, activeMv.name) * 1000) / 1000} lb jumps`, here) : ""}</span>
                     <button onClick={() => {
                       const v = window.prompt(`Max load on this machine at ${LOCATIONS[here]?.label ?? here} (lb). Leave blank for no limit.`, mx ? String(mx) : "");
                       if (v === null) return;
@@ -1143,7 +1144,7 @@ function AppInner({ onBrief }) {
           const card = (accent, label, body, extra) => (
             <div style={{ margin: "0 18px 14px", padding: "12px 14px", borderRadius: 12, background: accent + "14" }}>
               <div style={{ fontSize: 12, letterSpacing: 0.2, color: accent, fontFamily: SANS, fontWeight: 600, marginBottom: 6 }}>{label}</div>
-              <div style={{ fontSize: 12, color: C.textMid, fontFamily: SANS, lineHeight: 1.5 }}>{body}</div>
+              <div style={{ fontSize: 12, color: C.textMid, fontFamily: SANS, lineHeight: 1.5 }}>{unitText(body, activeEntry.location ?? "equinox")}</div>
               {extra}
             </div>
           );
@@ -1163,9 +1164,9 @@ function AppInner({ onBrief }) {
           return (
             <>
               {level && level !== "good" && card(C.warn, `Recovery · ${level}`, READINESS_TEXT[level])}
-              {pr && card(C.text, "PR in reach", `${pr.weight} × ${pr.reps} beats your best ever (${pr.bestW} × ${pr.bestR}, ${fmtDate(pr.bestDate)}).`)}
+              {pr && card(C.text, "PR in reach", `${fmtW(pr.weight, activeEntry.location ?? "equinox")} × ${pr.reps} beats your best ever (${fmtW(pr.bestW, activeEntry.location ?? "equinox")} × ${pr.bestR}, ${fmtDate(pr.bestDate)}).`)}
               {plateau && card(C.warn, `Stalled · ${plateau.sessions} sessions`, `No new best since ${fmtDate(plateau.since)}. ${plateau.fix}`,
-                plateau.kind === "reset" && plateau.weight ? smallBtn(`Use ${plateau.weight} today`, () => updateMovement(activeEntry.id, activeMv.id, { sets: activeMv.sets.map(st => (st.r !== "" && st.r != null) ? st : { ...st, w: String(plateau.weight) }) }), true) : null)}
+                plateau.kind === "reset" && plateau.weight ? smallBtn(`Use ${fmtW(plateau.weight, activeEntry.location ?? "equinox")} today`, () => updateMovement(activeEntry.id, activeMv.id, { sets: activeMv.sets.map(st => (st.r !== "" && st.r != null) ? st : { ...st, w: String(plateau.weight) }) }), true) : null)}
               {setSug && card(C.warn, setSug.dir === "add" ? `Add a set · ${setSug.to} sets` : `Drop a set · ${setSug.to} sets`, setSug.reason,
                 <div>
                   {smallBtn("Today only", () => applySets(setSug.to, false), false)}
@@ -1213,6 +1214,7 @@ function AppInner({ onBrief }) {
           return (
             <div key={i}>
               <SetRow
+                unit={unitFor(activeEntry.location ?? "equinox")}
                 num={i + 1}
                 ghost={s.rTarget && !s.r ? { ...(ghostSets[i] ?? {}), r: s.rTarget } : (ghostSets[i] ?? null)}
                 weight={s.w} reps={s.r} rir={s.rir ?? ""}
@@ -1336,7 +1338,7 @@ function AppInner({ onBrief }) {
               <Pill color={color}>Day {activeEntry.programDay}</Pill>
               <Pill color={color}>{prog.tag}</Pill>
               {!isRest && (
-                <div onClick={() => updateEntry(activeEntry.id, { location: activeEntry.location === "apartment" ? "equinox" : "apartment" })}
+                <div onClick={() => { const ks = Object.keys(LOCATIONS); const cur = ks.indexOf(activeEntry.location ?? "equinox"); updateEntry(activeEntry.id, { location: ks[(cur + 1) % ks.length] }); }}
                   style={{ cursor: "pointer", padding: "3px 10px", borderRadius: 999, fontSize: 12, fontWeight: 600, fontFamily: SANS, letterSpacing: 0.2, background: activeEntry.location === "apartment" ? "rgba(218,214,211,0.13)" : C.surface2, color: activeEntry.location === "apartment" ? C.warn : C.textMid, border: `1px solid ${activeEntry.location === "apartment" ? "rgba(201,166,190,0.33)" : C.line}` }}>
                   {LOCATIONS[activeEntry.location ?? "equinox"]?.short ?? "Equinox"} · tap to switch
                 </div>
@@ -3787,7 +3789,7 @@ The totals MUST equal the sum of the items. Do not let the totals disagree with 
                     ) : (
                       <div style={{ fontSize: 12, color: C.textDim, fontFamily: SANS, marginTop: 4 }}>No previous session found · sets will start blank</div>
                     )}
-                    {newLocation !== "equinox" && subCount > 0 && (
+                    {LOCATIONS[newLocation]?.subs && subCount > 0 && (
                       <div style={{ fontSize: 12, color: C.warn, fontFamily: SANS, marginTop: 4 }}>⇄ {subCount} exercise{subCount !== 1 ? "s" : ""} swapped for apartment equipment</div>
                     )}
                   </div>
@@ -3804,9 +3806,14 @@ The totals MUST equal the sum of the items. Do not let the totals disagree with 
                   </div>
                 ))}
               </div>
-              {newLocation !== "equinox" && (
+              {LOCATIONS[newLocation]?.subs && (
                 <div style={{ fontSize: 12, color: C.textDim, fontFamily: SANS, marginTop: 6, lineHeight: 1.4 }}>
                   Exercises with no apartment-friendly equivalent stay as programmed. Edit any movement name in-session if the swap still doesn't fit.
+                </div>
+              )}
+              {LOCATIONS[newLocation]?.unit === "kg" && (
+                <div style={{ fontSize: 12, color: C.textDim, fontFamily: SANS, marginTop: 6, lineHeight: 1.4 }}>
+                  Full program, weights in kg. Travel history stays separate from Equinox; until it builds, Equinox loads show converted as a reference only.
                 </div>
               )}
             </div>

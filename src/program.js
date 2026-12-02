@@ -160,7 +160,10 @@ export function coachOrder(day, exercises, entries) {
 // better known — no other code needs to change.
 export const LOCATIONS = {
   equinox: { label: "Equinox", short: "Equinox" },
-  apartment: { label: "Apartment Gym", short: "Apartment" },
+  apartment: { label: "Apartment Gym", short: "Apartment", subs: true },
+  // Any full gym while traveling (Europe, Mexico). Full program, no swaps, weights
+  // entered and shown in kg (stored in lb). Its history is kept apart from Equinox.
+  travel: { label: "Travel (kg)", short: "Travel · kg", unit: "kg" },
 };
 export const GYM_SUBS = {
   // Only slots the apartment gym cannot do as programmed are listed. Everything
@@ -216,7 +219,7 @@ export function saveSetOverride(slotKey, name, sets) {
 export function resolveExerciseRaw(programDay, exId, location) {
   const base = PROGRAM[programDay]?.exercises.find(x => x.id === exId);
   if (!base) return null;
-  if (location && location !== "equinox") {
+  if (location && LOCATIONS[location]?.subs) {
     const sub = GYM_SUBS[`${programDay}.${exId}`];
     if (sub) {
       // Start from the slot but clear the Equinox exercise's own starting weight,
