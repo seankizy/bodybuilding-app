@@ -1668,8 +1668,9 @@ function AppInner({ onBrief }) {
       const newId = Date.now();
       const { date: _searchDate, ...clean } = entry; // search results carry a display-only date
       mutateMacros(prev => {
-        const d = prev[todayStr()] ?? { entries: [] };
-        prev[todayStr()] = { ...d, entries: [...(d.entries ?? []), { ...clean, id: newId, time: new Date().toLocaleTimeString("en-US", { hour: "numeric", minute: "2-digit" }) }] };
+        // Adds to the day on screen, so a past day can be filled in (Sean, Dec 3, 2026).
+        const d = prev[macroDate] ?? { entries: [], dayType: dType };
+        prev[macroDate] = { ...d, entries: [...(d.entries ?? []), { ...clean, id: newId, time: new Date().toLocaleTimeString("en-US", { hour: "numeric", minute: "2-digit" }) }] };
         return prev;
       });
       return newId;
@@ -2089,7 +2090,7 @@ The totals MUST equal the sum of the items. Do not let the totals disagree with 
                     <div style={{ fontSize: 12, color: C.textDim, fontFamily: MONO, fontVariantNumeric: "tabular-nums", marginTop: 2 }}>{fmtDate(r.date)} · {r.cal} kcal · {Math.round(r.p)}p/{Math.round(r.c)}c/{Math.round(r.f)}f</div>
                   </div>
                   <button onClick={() => { if (macroFlashKey) return; logAgainWithFeedback(r, fk, () => { setShowMacroSearch(false); setMacroSearchQuery(""); }); }}
-                    aria-label="Add to today"
+                    aria-label={isToday ? "Add to today" : "Add to this day"}
                     style={{ width: 40, height: 40, borderRadius: 10, background: flashing ? STONE.cipollino : C.surface2, cursor: "pointer", display: "flex", alignItems: "center", justifyContent: "center", transition: "background 0.15s", flexShrink: 0 }}>
                     {flashing
                       ? <span style={{ display: "flex", animation: "wjPop 300ms ease-out" }}><Check size={16} color={C.ink} strokeWidth={3} /></span>
@@ -2128,7 +2129,7 @@ The totals MUST equal the sum of the items. Do not let the totals disagree with 
                   <Pencil size={13} color={C.textMid} strokeWidth={2} />
                 </button>
               )}
-              <button onClick={(ev) => { ev.stopPropagation(); if (macroFlashKey) return; logAgainWithFeedback(e, fk); }} title="Log again today"
+              <button onClick={(ev) => { ev.stopPropagation(); if (macroFlashKey) return; logAgainWithFeedback(e, fk); }} title={isToday ? "Log again today" : "Log again on this day"}
                 style={{ width: 30, height: 30, borderRadius: 8, background: flashing ? STONE.cipollino : C.surface2, cursor: "pointer", display: "flex", alignItems: "center", justifyContent: "center", transition: "background 0.15s" }}>
                 {flashing
                   ? <span style={{ display: "flex", animation: "wjPop 300ms ease-out" }}><Check size={14} color={C.ink} strokeWidth={3} /></span>
