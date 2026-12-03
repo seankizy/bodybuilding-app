@@ -1627,6 +1627,26 @@ function AppInner({ onBrief }) {
       setFoodName(""); setFoodP(""); setFoodC(""); setFoodF("");
       setShowFoodModal(false);
     }
+    // Close out day (Sean, Dec 3, 2026): he often skips logging a cooked or restaurant
+    // last meal and only wants to know he roughly hit his numbers. One tap logs what
+    // is left of today's targets as an approximate last meal, so daily totals and
+    // averages reflect what he actually ate. Flagged approx: kept out of food search.
+    function closeOutDay() {
+      const p = Math.max(0, Math.round(targets.p - totals.p));
+      const c = Math.max(0, Math.round(targets.c - totals.c));
+      const f = Math.max(0, Math.round(targets.f - totals.f));
+      if (p + c + f === 0) return;
+      const entry = { id: Date.now(), name: "Last meal (approx)", p, c, f, cal: macroCals(p, c, f), approx: true,
+        time: new Date().toLocaleTimeString("en-US", { hour: "numeric", minute: "2-digit" }) };
+      mutateMacros(prev => {
+        const d = prev[macroDate] ?? { entries: [], dayType: dType };
+        prev[macroDate] = { ...d, entries: [...(d.entries ?? []), entry] };
+        return prev;
+      });
+      try { navigator.vibrate?.(15); } catch {}
+      setMacroHighlightId(entry.id);
+      setTimeout(() => setMacroHighlightId(h => (h === entry.id ? null : h)), 1800);
+    }
     function startEditFood(entry) {
       setEditingFoodId(entry.id);
       setFoodName(entry.name || "");
@@ -1648,8 +1668,9 @@ function AppInner({ onBrief }) {
       const newId = Date.now();
       const { date: _searchDate, ...clean } = entry; // search results carry a display-only date
       mutateMacros(prev => {
-        const d = prev[todayStr()] ?? { entries: [] };
-        prev[todayStr()] = { ...d, entries: [...(d.entries ?? []), { ...clean, id: newId, time: new Date().toLocaleTimeString("en-US", { hour: "numeric", minute: "2-digit" }) }] };
+        // Adds to the day on screen, so a past day can be filled in (Sean, Dec 3, 2026).
+        const d = prev[macroDate] ?? { entries: [], dayType: dType };
+        prev[macroDate] = { ...d, entries: [...(d.entries ?? []), { ...clean, id: newId, time: new Date().toLocaleTimeString("en-US", { hour: "numeric", minute: "2-digit" }) }] };
         return prev;
       });
       return newId;
@@ -2014,6 +2035,12 @@ The totals MUST equal the sum of the items. Do not let the totals disagree with 
             );
           })()}
           {remainingSplit()}
+          {Math.max(0, targets.p - totals.p) + Math.max(0, targets.c - totals.c) + Math.max(0, targets.f - totals.f) > 0 && (
+            <button onClick={closeOutDay}
+              style={{ marginTop: 12, width: "100%", padding: "11px 12px", borderRadius: 12, background: C.surface2, border: C.cardBorder, color: C.text, fontSize: 12, fontWeight: 600, cursor: "pointer", fontFamily: SANS }}>
+              Close out day · log the rest as last meal
+            </button>
+          )}
         </div>
 
         <div style={{ display: "flex", gap: 10, padding: "0 18px 8px" }}>
@@ -2048,7 +2075,7 @@ The totals MUST equal the sum of the items. Do not let the totals disagree with 
               const results = [];
               Object.keys(macros).sort((a, b) => b.localeCompare(a)).forEach(dateKey => {
                 (macros[dateKey]?.entries ?? []).forEach(e => {
-                  if (e.name?.toLowerCase().includes(q)) results.push({ ...e, date: dateKey });
+                  if (!e.approx && e.name?.toLowerCase().includes(q)) results.push({ ...e, date: dateKey });
                 });
               });
               return results.slice(0, 30);
@@ -2063,7 +2090,7 @@ The totals MUST equal the sum of the items. Do not let the totals disagree with 
                     <div style={{ fontSize: 12, color: C.textDim, fontFamily: MONO, fontVariantNumeric: "tabular-nums", marginTop: 2 }}>{fmtDate(r.date)} · {r.cal} kcal · {Math.round(r.p)}p/{Math.round(r.c)}c/{Math.round(r.f)}f</div>
                   </div>
                   <button onClick={() => { if (macroFlashKey) return; logAgainWithFeedback(r, fk, () => { setShowMacroSearch(false); setMacroSearchQuery(""); }); }}
-                    aria-label="Add to today"
+                    aria-label={isToday ? "Add to today" : "Add to this day"}
                     style={{ width: 40, height: 40, borderRadius: 10, background: flashing ? STONE.cipollino : C.surface2, cursor: "pointer", display: "flex", alignItems: "center", justifyContent: "center", transition: "background 0.15s", flexShrink: 0 }}>
                     {flashing
                       ? <span style={{ display: "flex", animation: "wjPop 300ms ease-out" }}><Check size={16} color={C.ink} strokeWidth={3} /></span>
@@ -2102,7 +2129,7 @@ The totals MUST equal the sum of the items. Do not let the totals disagree with 
                   <Pencil size={13} color={C.textMid} strokeWidth={2} />
                 </button>
               )}
-              <button onClick={(ev) => { ev.stopPropagation(); if (macroFlashKey) return; logAgainWithFeedback(e, fk); }} title="Log again today"
+              <button onClick={(ev) => { ev.stopPropagation(); if (macroFlashKey) return; logAgainWithFeedback(e, fk); }} title={isToday ? "Log again today" : "Log again on this day"}
                 style={{ width: 30, height: 30, borderRadius: 8, background: flashing ? STONE.cipollino : C.surface2, cursor: "pointer", display: "flex", alignItems: "center", justifyContent: "center", transition: "background 0.15s" }}>
                 {flashing
                   ? <span style={{ display: "flex", animation: "wjPop 300ms ease-out" }}><Check size={14} color={C.ink} strokeWidth={3} /></span>
