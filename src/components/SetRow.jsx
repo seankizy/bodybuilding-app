@@ -43,7 +43,9 @@ export function SetRow({ unit = "lb", num, weight, reps, rir, repsTarget, type, 
   // In kg the typed text is kept while editing ("22." must survive), stored as lb.
   const [draft, setDraft] = useState(null);
   const shownW = kg ? (draft ?? (has(weight) ? lbToKgStr(weight) : "")) : weight;
-  const changeW = v => { if (kg) { setDraft(v); onW(v === "" ? "" : kgToLbStr(v)); } else onW(v); };
+  // Italian and other European keypads type a comma for decimals ("22,5"); store a dot.
+  const clean = (v, dec) => { const t = String(v).replace(",", "."); return dec ? t.replace(/[^0-9.]/g, "").replace(/(\..*)\./g, "$1") : t.replace(/[^0-9]/g, ""); };
+  const changeW = raw => { const v = clean(raw, true); if (kg) { setDraft(v); onW(v === "" ? "" : kgToLbStr(v)); } else onW(v); };
   const gR = ghost && has(ghost.r) ? String(ghost.r) : null;
   const gRIR = ghost && has(ghost.rir) ? String(ghost.rir) : null;
   const canRepeat = (gW && !has(weight)) || (gR && !has(reps)) || (gRIR && !has(rir));
@@ -59,7 +61,7 @@ export function SetRow({ unit = "lb", num, weight, reps, rir, repsTarget, type, 
         <div style={{ width: 34, height: 34, borderRadius: 9, background: C.surface2, display: "flex", alignItems: "center", justifyContent: "center", fontSize: 15, fontWeight: 600, color: C.textMid, fontFamily: SANS, flexShrink: 0 }}>{num}</div>
         <div style={{ flex: 1, display: "flex", flexDirection: "column", alignItems: "center", gap: 3 }}>
           <div style={{ fontSize: 12, letterSpacing: 0.2, color: C.textDim, fontFamily: SANS }}>Weight</div>
-          <input className="wj-set-input" type="number" inputMode="decimal" value={shownW} onChange={e => changeW(e.target.value)} onBlur={() => setDraft(null)} placeholder={gWShown ?? "0"} style={setInput(color)} />
+          <input className="wj-set-input" type="text" inputMode="decimal" autoComplete="off" value={shownW} onChange={e => changeW(e.target.value)} onBlur={() => setDraft(null)} placeholder={gWShown ?? "0"} style={setInput(color)} />
           <div style={{ fontSize: 12, color: C.textDim, fontFamily: SANS }}>{kg ? "kg" : "lbs"}</div>
         </div>
         <div style={{ color: C.textFaint, fontSize: 15, fontWeight: 400 }}>×</div>
@@ -67,7 +69,7 @@ export function SetRow({ unit = "lb", num, weight, reps, rir, repsTarget, type, 
           <div style={{ fontSize: 12, letterSpacing: 0.2, color: C.textDim, fontFamily: SANS }}>
             Reps{repRange ? ` ${repRange.min}–${repRange.max}` : ""}
           </div>
-          <input className="wj-set-input" type="number" inputMode="numeric" value={reps} onChange={e => onR(e.target.value)}
+          <input className="wj-set-input" type="text" inputMode="numeric" pattern="[0-9]*" autoComplete="off" value={reps} onChange={e => onR(clean(e.target.value, false))}
             placeholder={gR ?? (repRange ? `${repRange.min}–${repRange.max}` : "0")}
             style={{ ...setInput(color), borderColor: inRange ? C.success : belowRange ? C.alert : aboveRange ? C.warn : undefined }} />
           <div style={{ fontSize: 12, fontFamily: SANS, fontWeight: 600, color: inRange ? C.success : belowRange ? C.alert : aboveRange ? C.warn : C.textDim }}>

@@ -107,6 +107,24 @@ export function installViewportFix() {
   setVar();
   window.visualViewport?.addEventListener("resize", setVar);
   window.addEventListener("resize", setVar);
+  // iOS can throw the page to the bottom when a focused field re-renders on each
+  // keystroke (set rows in a live workout, Sean, Dec 6, 2026). Remember where the
+  // page was before the key and put it back if it moved while the field kept focus.
+  let typedAt = null;
+  document.addEventListener("beforeinput", e => {
+    if (isTextField(e.target)) typedAt = { y: window.scrollY, el: e.target };
+  }, true);
+  document.addEventListener("input", e => {
+    const t = typedAt;
+    if (!t || t.el !== e.target) return;
+    const restore = () => {
+      if (document.activeElement !== t.el) return;
+      if (Math.abs(window.scrollY - t.y) > 24) window.scrollTo(window.scrollX, t.y);
+    };
+    requestAnimationFrame(restore);
+    setTimeout(restore, 60);
+    setTimeout(restore, 180);
+  }, true);
   document.addEventListener("focusout", () => {
     setTimeout(() => {
       setVar();
