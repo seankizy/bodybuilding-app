@@ -70,6 +70,43 @@ export function useKeyboardOpen() {
   return keyboardOpen || focused;
 }
 
+// After the keyboard closes, iOS can leave the layout viewport short for a while,
+// so a bottom:0 bar sits mid-screen (Sean, Dec 6, 2026). Measure where the visible
+// bottom really is and push the bar down to it.
+export function useNavShift() {
+  const [shift, setShift] = useState(0);
+  useEffect(() => {
+    const vv = window.visualViewport;
+    if (!vv) return;
+    let raf = 0;
+    const measure = () => {
+      cancelAnimationFrame(raf);
+      raf = requestAnimationFrame(() => {
+        const gap = Math.round(vv.offsetTop + vv.height - window.innerHeight);
+        setShift(Math.abs(gap) > 2 && !isTextField(document.activeElement) ? gap : 0);
+      });
+    };
+    const late = () => [0, 120, 350, 700].forEach(t => setTimeout(measure, t));
+    measure();
+    vv.addEventListener("resize", measure);
+    vv.addEventListener("scroll", measure);
+    window.addEventListener("resize", measure);
+    window.addEventListener("scroll", measure, { passive: true });
+    document.addEventListener("focusout", late);
+    document.addEventListener("focusin", late);
+    return () => {
+      cancelAnimationFrame(raf);
+      vv.removeEventListener("resize", measure);
+      vv.removeEventListener("scroll", measure);
+      window.removeEventListener("resize", measure);
+      window.removeEventListener("scroll", measure);
+      document.removeEventListener("focusout", late);
+      document.removeEventListener("focusin", late);
+    };
+  }, []);
+  return shift;
+}
+
 // Stops the page behind a full-screen sheet from scrolling while it is open.
 export function useLockBodyScroll(active = true) {
   useEffect(() => {
@@ -133,5 +170,12 @@ export function installViewportFix() {
       window.scrollBy(0, 1);
       requestAnimationFrame(() => window.scrollBy(0, -1));
     }, 80);
+    // The keyboard takes ~300ms to slide away; nudge again once it is gone.
+    [350, 700].forEach(t => setTimeout(() => {
+      if (isTextField(document.activeElement)) return;
+      setVar();
+      window.scrollBy(0, 1);
+      requestAnimationFrame(() => window.scrollBy(0, -1));
+    }, t));
   });
 }
