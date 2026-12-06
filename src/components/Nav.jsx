@@ -1,7 +1,7 @@
 import { BarChart3, Camera, ChevronRight, ClipboardList, Database, Dumbbell, MoreHorizontal, Scale, TrendingUp, Utensils, X } from "../icons.jsx";
 import { C, LAKE, SANS, STONE, INK } from "../theme.js";
 import { fmtDate, todayStr } from "../lib/utils.js";
-import { useKeyboardOpen, useNavShift } from "../lib/viewport.js";
+import { useKeyboardOpen } from "../lib/viewport.js";
 import { buildLabel } from "../lib/buildInfo.js";
 
 export function MoreMenu({ open, onClose, onSelect }) {
@@ -83,7 +83,6 @@ export function BottomNav({ tab, setTab, onOpenMenu }) {
   // Hidden while typing: on iOS a fixed bar otherwise rides up with the keyboard
   // and can get stranded mid-screen after it closes.
   const keyboardOpen = useKeyboardOpen();
-  const shift = useNavShift();
   if (keyboardOpen) return null;
   const tabs = [
     { id: "journal", label: "Journal", Icon: ClipboardList },
@@ -91,7 +90,7 @@ export function BottomNav({ tab, setTab, onOpenMenu }) {
     { id: "weight", label: "Weight", Icon: Scale },
   ];
   return (
-    <div style={{ position: "fixed", bottom: 0, left: 0, right: 0, margin: "0 auto", width: "100%", maxWidth: 430, transform: shift ? `translateY(${shift}px)` : undefined, background: "rgba(8,8,8,0.88)", borderTop: "1px solid rgba(255,255,255,0.08)", backdropFilter: "blur(12px)", WebkitBackdropFilter: "blur(12px)", display: "flex", padding: "12px 0 max(28px, env(safe-area-inset-bottom))", zIndex: 50 }}>
+    <div style={{ position: "fixed", bottom: 0, left: 0, right: 0, margin: "0 auto", width: "100%", maxWidth: 430, background: "rgba(8,8,8,0.88)", borderTop: "1px solid rgba(255,255,255,0.08)", backdropFilter: "blur(12px)", WebkitBackdropFilter: "blur(12px)", display: "flex", padding: "12px 0 max(28px, env(safe-area-inset-bottom))", zIndex: 50 }}>
       {tabs.map(t => {
         const active = tab === t.id;
         return (
