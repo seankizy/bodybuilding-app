@@ -36,10 +36,23 @@ export function ExpenditureCard({ est, history, avgTarget, onNudge }) {
       </div>
     );
   }
-  const gap = avgTarget - est.gainTarget;           // + means targets sit above what +0.5 lb/wk needs
-  const underLogged = avgTarget - est.intake > 300; // logged days run well under target
-  const step = Math.max(-150, Math.min(150, -gap)); // move at most 150 kcal at a time
-  const sign = n => (n > 0 ? "+" : n < 0 ? "−" : "");
+  // The scale is the truth: decide from the weight trend, not from logged calories,
+  // so imperfect logging never pushes a wrong change (Sean, Dec 15, 2026).
+  const r = est.rate;
+  const gapLog = avgTarget - est.intake;          // how far logged days run under target
+  const verdict = r < 0.25 ? "add" : r > 0.75 ? "cut" : "hold";
+  const step = verdict === "add" ? 150 : verdict === "cut" ? -150 : 0;
+  const rateTxt = `${r >= 0 ? "+" : "-"}${Math.abs(r).toFixed(2)} lb a week`;
+  let real;
+  if (verdict === "hold") {
+    real = `You're gaining ${rateTxt}, right in the +0.5 zone. What you're actually eating is working, so keep eating like this.`;
+    if (gapLog > 200) real += ` You log about ${fmt(gapLog)} kcal under your targets and still hit pace, so some meals go unlogged or your targets are higher than you need. Either way, the scale says keep going.`;
+  } else if (verdict === "add") {
+    real = `You're gaining ${rateTxt}, under the +0.5 goal. Eat about 150 kcal more a day.`;
+    if (gapLog > 200) real += ` Easiest win: you log about ${fmt(gapLog)} under target, so hitting your current numbers may be enough.`;
+  } else {
+    real = `You're gaining ${rateTxt}, faster than +0.5, so more of it is likely fat. Eat about 150 kcal less a day.`;
+  }
   return (
     <div style={card}>
       <div style={{ display: "flex", alignItems: "baseline", justifyContent: "space-between" }}>
@@ -53,7 +66,7 @@ export function ExpenditureCard({ est, history, avgTarget, onNudge }) {
       <div style={{ display: "flex", gap: 8, marginTop: 12 }}>
         {[
           ["Ate", `${fmt(est.intake)}`, "avg kcal"],
-          ["Trend", `${sign(est.rate)}${Math.abs(est.rate).toFixed(2)}`, "lb / week"],
+          ["Trend", `${est.rate >= 0 ? "+" : "-"}${Math.abs(est.rate).toFixed(2)}`, "lb / week"],
           ["For +0.5", `${fmt(est.gainTarget)}`, "kcal / day"],
         ].map(([k, v, u]) => (
           <div key={k} style={{ flex: 1, padding: "10px 8px", borderRadius: 12, background: C.surface2, textAlign: "center" }}>
@@ -63,19 +76,14 @@ export function ExpenditureCard({ est, history, avgTarget, onNudge }) {
           </div>
         ))}
       </div>
-      <div style={{ ...dim, marginTop: 12 }}>
-        Last {WINDOW_DAYS} days: {est.loggedDays} logged days, {est.weighIns} weigh-ins. Your targets average {fmt(avgTarget)} kcal.
-        {Math.abs(gap) < 100 ? " They already match a +0.5 lb week." : ` That's ${fmt(Math.abs(gap))} ${gap > 0 ? "over" : "under"} what a +0.5 lb week needs.`}
+      <div style={{ fontSize: 15, color: C.text, lineHeight: 1.45, marginTop: 12 }}>{real}</div>
+      <div style={{ ...dim, marginTop: 8 }}>
+        Last {WINDOW_DAYS} days: {est.loggedDays} logged days, {est.weighIns} weigh-ins. Your weight trend decides this, so a missed log can't steer it wrong. Days under {fmt(INCOMPLETE_BELOW)} kcal are skipped.
       </div>
-      {underLogged && (
-        <div style={{ ...dim, marginTop: 8, color: C.textMid }}>
-          Your logged days run {fmt(avgTarget - est.intake)} kcal under target. If meals go unlogged, this reads low, so use Close out day on those days. I won't suggest a cut until logging catches up. Days under {fmt(INCOMPLETE_BELOW)} kcal are skipped.
-        </div>
-      )}
-      {Math.abs(gap) >= 100 && !(underLogged && step < 0) && (
+      {step !== 0 && (
         <button onClick={() => onNudge(step)}
           style={{ marginTop: 12, width: "100%", padding: "11px 12px", borderRadius: 12, background: STONE.primary, border: "none", color: C.ink, fontSize: 12, fontWeight: 600, cursor: "pointer", fontFamily: SANS }}>
-          {step > 0 ? "Add" : "Take out"} {fmt(Math.abs(step))} kcal of carbs on both day types
+          {step > 0 ? "Add" : "Take out"} 150 kcal of carbs on both day types
         </button>
       )}
     </div>

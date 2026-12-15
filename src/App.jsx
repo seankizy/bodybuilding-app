@@ -2064,23 +2064,6 @@ The totals MUST equal the sum of the items. Do not let the totals disagree with 
           </button>
         </div>
 
-        {/* Expenditure (Dec 15, 2026): real daily burn from logged intake and trend weight. */}
-        {(() => {
-          const end = addDays(todayStr(), -1);
-          const est = estimateExpenditure(macros, weightLog, end);
-          const history = est.tdee != null ? expenditureHistory(macros, weightLog, end, 30) : [];
-          const avgT = averageTarget(macros, macroTargets, end, macroCals);
-          return (
-            <ExpenditureCard est={est} history={history} avgTarget={avgT}
-              onNudge={kcal => {
-                const g = Math.round(kcal / 4);
-                if (!window.confirm(`${g > 0 ? "Add" : "Take out"} ${Math.abs(g)}g carbs on training and rest days?`)) return;
-                const bump = t => ({ ...t, c: Math.max(0, t.c + g) });
-                saveMacroTargets({ training: bump(macroTargets.training), rest: bump(macroTargets.rest) });
-              }} />
-          );
-        })()}
-
         {/* Food search across all history: a full-screen sheet sized to the space above the
             keyboard, with the field pinned on top so matches always show right under it. */}
         {showMacroSearch && (
@@ -2127,7 +2110,7 @@ The totals MUST equal the sum of the items. Do not let the totals disagree with 
             {(day.entries ?? []).length} entr{(day.entries ?? []).length === 1 ? "y" : "ies"}
           </div>
         </div>
-        <div style={{ padding: "4px 18px 180px" }}>
+        <div style={{ padding: "4px 18px 0" }}>
           {(day.entries ?? []).length === 0 ? (
             <div style={{ padding: "32px 0", textAlign: "center", color: C.textDim, fontSize: 12, fontFamily: SANS }}>Nothing logged {isToday ? "yet today" : "this day"}</div>
           ) : [...day.entries].reverse().map(e => {
@@ -2161,6 +2144,26 @@ The totals MUST equal the sum of the items. Do not let the totals disagree with 
             </div>
             );
           })}
+        </div>
+
+        <div style={{ paddingBottom: 180 }}>
+        {/* Expenditure (Dec 15, 2026): real daily burn from logged intake and trend weight.
+            Sits under the day's entries (Sean, Dec 15). */}
+        {(() => {
+          const end = addDays(todayStr(), -1);
+          const est = estimateExpenditure(macros, weightLog, end);
+          const history = est.tdee != null ? expenditureHistory(macros, weightLog, end, 30) : [];
+          const avgT = averageTarget(macros, macroTargets, end, macroCals);
+          return (
+            <ExpenditureCard est={est} history={history} avgTarget={avgT}
+              onNudge={kcal => {
+                const g = Math.round(kcal / 4);
+                if (!window.confirm(`${g > 0 ? "Add" : "Take out"} ${Math.abs(g)}g carbs on training and rest days?`)) return;
+                const bump = t => ({ ...t, c: Math.max(0, t.c + g) });
+                saveMacroTargets({ training: bump(macroTargets.training), rest: bump(macroTargets.rest) });
+              }} />
+          );
+        })()}
         </div>
 
         {/* Log Food modal */}
