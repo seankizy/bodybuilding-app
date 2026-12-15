@@ -22,6 +22,8 @@ import { MacroChefModal } from "./components/MacroChefModal.jsx";
 import { CompletionSummary } from "./components/CompletionSummary.jsx";
 import { BottomNav, MoreMenu, ResumeBar } from "./components/Nav.jsx";
 import { FoodSearchSheet } from "./components/FoodSearchSheet.jsx";
+import { ExpenditureCard } from "./components/Expenditure.jsx";
+import { averageTarget, estimateExpenditure, expenditureHistory } from "./lib/expenditure.js";
 import { DailyBrief } from "./components/DailyBrief.jsx";
 import { PhotoTakenLine, PhotoWeightCaption, SliderCompare, photoTakenLabel, ZoomableImage, PhotoFullscreen } from "./components/PhotoCompare.jsx";
 import { MachinesScreen } from "./components/Machines.jsx";
@@ -2061,6 +2063,23 @@ The totals MUST equal the sum of the items. Do not let the totals disagree with 
             Targets
           </button>
         </div>
+
+        {/* Expenditure (Dec 15, 2026): real daily burn from logged intake and trend weight. */}
+        {(() => {
+          const end = addDays(todayStr(), -1);
+          const est = estimateExpenditure(macros, weightLog, end);
+          const history = est.tdee != null ? expenditureHistory(macros, weightLog, end, 30) : [];
+          const avgT = averageTarget(macros, macroTargets, end, macroCals);
+          return (
+            <ExpenditureCard est={est} history={history} avgTarget={avgT}
+              onNudge={kcal => {
+                const g = Math.round(kcal / 4);
+                if (!window.confirm(`${g > 0 ? "Add" : "Take out"} ${Math.abs(g)}g carbs on training and rest days?`)) return;
+                const bump = t => ({ ...t, c: Math.max(0, t.c + g) });
+                saveMacroTargets({ training: bump(macroTargets.training), rest: bump(macroTargets.rest) });
+              }} />
+          );
+        })()}
 
         {/* Food search across all history: a full-screen sheet sized to the space above the
             keyboard, with the field pinned on top so matches always show right under it. */}
