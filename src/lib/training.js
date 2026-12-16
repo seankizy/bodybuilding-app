@@ -167,6 +167,15 @@ export function roundLoad(weight, type, stepOverride = null) {
   return Math.round(weight / step) * step;
 }
 
+// A weight as it exists on this gym's gear. kg gyms keep exact kg conversions
+// (the travel load step handles them); lb gyms never show a stray conversion
+// like 22.0462 from a kg session, it snaps to the usual 2.5 or 5 lb step.
+export function realLoad(w, type, location) {
+  if (!(w > 0) || LOCATIONS[location]?.unit === "kg") return w;
+  const r = roundLoad(w, type);
+  return Math.abs(r - w) < 0.01 ? w : r;
+}
+
 // Every past session of one movement, newest first, with its sets parsed and
 // summarized. Used by the progression engine so it can look back through the
 // whole history rather than only at the single most recent session.
@@ -182,6 +191,9 @@ export function movementSessions(entries, mvName, excludeEntryId = null, bodywei
   if (!mvName) return [];
   const want = nameKey(mvName);
   const out = [];
+  // Reading a kg session from a lb gym: 10 kg dumbbells become 22.5, not 22.0462.
+  const lbHere = location && LOCATIONS[location]?.unit !== "kg";
+  const fix = (w, loc) => (lbHere && LOCATIONS[loc]?.unit === "kg" && w > 0 ? Math.round(w / 2.5) * 2.5 : w);
   const sorted = [...entries]
     .filter(e => e.id !== excludeEntryId)
     .sort((a, b) => b.date.localeCompare(a.date));
@@ -191,7 +203,7 @@ export function movementSessions(entries, mvName, excludeEntryId = null, bodywei
       const sets = mv.sets
         .map((s, i) => ({
           // Bodyweight movements are usually logged with a blank weight; count them as 0.
-          w: isNaN(parseFloat(s.w)) && bodyweight ? 0 : parseFloat(s.w),
+          w: isNaN(parseFloat(s.w)) && bodyweight ? 0 : fix(parseFloat(s.w), e.location ?? "equinox"),
           r: parseFloat(s.r),
           rir: s.rir === "" || s.rir === null || s.rir === undefined ? null : parseFloat(s.rir),
           setNum: i + 1,
@@ -272,6 +284,9 @@ export function suggestProgression(entries, mvName, repsTarget, type, opts = {})
   if (sug && gs && sug.weight > 0 && sug.weight % gs !== 0) {
     sug = { ...sug, weight: snapToStep(sug.weight, gs, sug.action === "add_weight" ? "up" : "down") };
   }
+  // A weight carried over from a kg session (travel dumbbells) is not a real lb
+  // weight: 10 kg reads as 22.0462. Snap it to something on the rack here.
+  if (sug && !gs && sug.weight > 0) sug = { ...sug, weight: realLoad(sug.weight, type, opts.location) };
   if (!sug || opts.bodyweight) return sug;
   const max = opts.machineMax !== undefined ? opts.machineMax : machineMax(opts.location, mvName);
   if (!(max > 0) || !(sug.weight > max)) return sug;
@@ -644,11 +659,14 @@ export function detectPlateau(entries, mvName, o = {}) {
   const stalled = chrono.slice(bestIdx + 1);
   const rirs = stalled.map(x => x.avgRIR).filter(v => v != null);
   const avgRIR = rirs.length ? rirs.reduce((a, b) => a + b, 0) / rirs.length : null;
-  const top = sess[0].topSet.w;
+  const top = realLoad(sess[0].topSet.w, o.type ?? "isolation", o.location);
+  const iso = (o.type ?? "isolation") !== "compound";
   let alt = null;
   if (o.entry && o.mv) alt = slotAlternatives(o.entry, o.mv)[0]?.name ?? null;
   let kind, fix, weight = null;
-  if (avgRIR != null && avgRIR <= 0.75) {
+  // Isolation goes to failure on every set by design (Sean, Nov 30, 2026), so a low
+  // RIR there is the plan, not grinding. Only compounds get the reset.
+  if (!iso && avgRIR != null && avgRIR <= 0.75) {
     kind = "reset";
     const gs = o.bodyweight ? null : gymLoadStep(o.location, mvName);
     const st = gs ?? o.loadStep ?? null;
@@ -657,9 +675,11 @@ export function detectPlateau(entries, mvName, o = {}) {
     fix = weight
       ? `You are grinding every set (average RIR ${avgRIR.toFixed(1)}). Drop to ${weight} for one session, build reps back up, then climb past ${top}.`
       : `You are grinding every set (average RIR ${avgRIR.toFixed(1)}). Do one easier session, stop 2 reps short, then push again.`;
-  } else if (avgRIR != null && avgRIR >= 2) {
+  } else if (avgRIR != null && avgRIR >= (iso ? 1 : 2)) {
     kind = "push";
-    fix = `Your sets end with about ${avgRIR.toFixed(1)} reps left. Take the last set to RIR 0 or 1 before changing anything else.`;
+    fix = iso
+      ? `Your sets end with about ${avgRIR.toFixed(1)} reps left. Isolation goes to failure: take every set to RIR 0 before changing anything else.`
+      : `Your sets end with about ${avgRIR.toFixed(1)} reps left. Take the last set to RIR 0 or 1 before changing anything else.`;
   } else if (n >= 5 && alt) {
     kind = "swap";
     fix = `${n} sessions without a new best. Swap to ${alt} for the rest of the block; a new angle restarts progress.`;
@@ -697,7 +717,10 @@ export function suggestSetCount(entries, mvName, o = {}) {
   if (easy && target < 5) {
     return { dir: "add", to: target + 1, reason: `Your last set ended at RIR ${fin(last2[0]).rir} with reps holding steady, two sessions running. You can recover from one more set.` };
   }
-  const hard = last2.every(x => x.sets.length === target && (fin(x).rir == null || fin(x).rir <= 0) && (fin(x).r < range.min || drop(x) >= 0.3));
+  // Isolation sets all go to failure on short rest, so the last set always drops off.
+  // Only call it fallen apart when it loses half the first set's reps.
+  const iso = (o.type ?? "isolation") !== "compound";
+  const hard = last2.every(x => x.sets.length === target && (fin(x).rir == null || fin(x).rir <= 0) && (iso ? drop(x) >= 0.5 : (fin(x).r < range.min || drop(x) >= 0.3)));
   if (hard && target > 2) {
     return { dir: "cut", to: target - 1, reason: `Your last set has fallen apart two sessions running (${fin(last2[0]).r} reps vs ${last2[0].sets[0].r} on set 1). Drop it and put that effort into the sets that count.` };
   }
