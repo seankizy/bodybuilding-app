@@ -40,7 +40,7 @@ export function ExpenditureCard({ est, history, avgTarget, onNudge }) {
   // so imperfect logging never pushes a wrong change (Sean, Dec 15, 2026).
   const r = est.rate;
   const gapLog = avgTarget - est.intake;          // how far logged days run under target
-  const verdict = r < 0.25 ? "add" : r > 0.75 ? "cut" : "hold";
+  const verdict = r < 0.25 ? "add" : r > 0.5 ? "cut" : "hold";
   const step = verdict === "add" ? 150 : verdict === "cut" ? -150 : 0;
   const rateTxt = `${r >= 0 ? "+" : "-"}${Math.abs(r).toFixed(2)} lb a week`;
   let real;

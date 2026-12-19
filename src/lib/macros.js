@@ -4,7 +4,7 @@ export const DEFAULT_MACRO_TARGETS = {
   // Revised Sep 29, 2026: protein down to 200g, freed calories to carbs, rest days
   // raised so the surplus holds every day. Adjust every 2 weeks off the 7-day
   // average weight (see the check-in card): under +0.25 lb/wk add 150 kcal of carbs,
-  // over +0.75 lb/wk remove 150.
+  // over +0.5 lb/wk remove 150 (tightened from 0.75 for the 2027 mass plan).
   training: { p: 200, c: 330, f: 75 }, // ~2,795 kcal
   rest:     { p: 200, c: 270, f: 70 }, // ~2,510 kcal
 };

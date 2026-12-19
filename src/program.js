@@ -4,6 +4,8 @@
 // type: "compound" (leave 1–2 RIR) or "isolation" (every set to failure)
 // muscle: primary muscle group for weekly volume tracking
 export const PROGRAM = {
+  // 2027 mass plan (Sean, Dec 18, 2026): more quads (hack squat 4, leg extension 3),
+  // side delts 12 sets, triceps 8 direct sets, DB shrugs twice per cycle.
   // Restructured Sep 29, 2026: chest and glutes each trained twice per cycle, side
   // delts up to ~11 sets, longer rest on heavy compounds. Exercise names match the
   // old program wherever the movement is the same, so history and the progression
@@ -15,7 +17,7 @@ export const PROGRAM = {
     exercises: [
       { id: "A", name: "Barbell Hip Thrust", sets: 4, reps: "8–12", rest: "2m 30s", type: "compound", muscle: "Glutes", loadStep: 10, cue: "Glute bridge primer first. Pause 1 second at the top with a posterior pelvic tilt. Load it so 12 is hard." },
       { id: "B", name: "Romanian Deadlift", sets: 3, reps: "6–10", rest: "2m 30s", type: "compound", muscle: "Hamstrings" },
-      { id: "C", name: "Hack Squat Machine", sets: 3, reps: "8–10", rest: "2m 30s", type: "compound", muscle: "Quads" },
+      { id: "C", name: "Hack Squat Machine", sets: 4, reps: "8–10", rest: "2m 30s", type: "compound", muscle: "Quads" },
       { id: "D", name: "DB Bulgarian Split Squat", sets: 3, reps: "8–12 each leg", rest: "1m 30s", type: "compound", muscle: "Glutes", cue: "Long stride, torso leaning forward to bias the glutes." },
       { id: "E", name: "Seated Leg Curl Machine", sets: 3, reps: "10–15", rest: "1m", type: "isolation", muscle: "Hamstrings" },
       { id: "F", name: "Leg Press Calf Raise", sets: 4, reps: "10–15", rest: "1m", type: "isolation", muscle: "Calves", cue: "Knees straight, full stretch at the bottom, pause at the top." },
@@ -29,9 +31,9 @@ export const PROGRAM = {
       { id: "A", name: "Smith Machine Incline Press", sets: 4, reps: "6–10", rest: "3m", type: "compound", muscle: "Chest", cue: "Take the full 3 minutes. Your chest was running out of recovery, not strength." },
       { id: "B", name: "Smith Machine Bench Press", sets: 3, reps: "6–10", rest: "3m", type: "compound", muscle: "Chest" },
       { id: "C", name: "Cable Fly", sets: 3, reps: "10–15", rest: "1m 30s", type: "isolation", muscle: "Chest" },
-      { id: "D", name: "DB Lateral Raise", sets: 3, reps: "12–20", rest: "1m", type: "isolation", muscle: "Shoulders" },
+      { id: "D", name: "DB Lateral Raise", sets: 4, reps: "12–20", rest: "1m", type: "isolation", muscle: "Shoulders" },
       { id: "E", name: "EZ Bar Curl", sets: 3, reps: "8–12", rest: "1m 30s", type: "isolation", muscle: "Biceps" },
-      { id: "F", name: "Cable Pushdown", sets: 3, reps: "10–15", rest: "1m", type: "isolation", muscle: "Triceps" },
+      { id: "F", name: "Cable Pushdown", sets: 4, reps: "10–15", rest: "1m", type: "isolation", muscle: "Triceps" },
     ],
   },
   3: { title: "Rest Day", tag: "REST", color: "#c4c4c4", exercises: [] },
@@ -47,6 +49,7 @@ export const PROGRAM = {
       { id: "E", name: "Reverse Pec Deck", sets: 3, reps: "12–20", rest: "1m", type: "isolation", muscle: "Shoulders" },
       { id: "F", name: "Incline DB Curl", sets: 3, reps: "10–12", rest: "1m", type: "isolation", muscle: "Biceps" },
       { id: "G", name: "DB Hammer Curl", sets: 3, reps: "10–12", rest: "1m", type: "isolation", muscle: "Biceps" },
+      { id: "H", name: "DB Shrug", sets: 3, reps: "10–15", rest: "1m", type: "isolation", muscle: "Traps", cue: "Straight up and back, hold the top 1 second, full stretch at the bottom. No rolling." },
     ],
   },
   5: { title: "Rest Day", tag: "REST", color: "#c4c4c4", exercises: [] },
@@ -58,7 +61,7 @@ export const PROGRAM = {
       { id: "A", name: "Barbell Squat", sets: 4, reps: "6–10", rest: "3m", type: "compound", muscle: "Quads", startWeight: 110 },
       { id: "B", name: "Leg Press Machine", sets: 3, reps: "10–15", rest: "2m", type: "compound", muscle: "Glutes", cue: "Feet high and wide on the platform to bias the glutes." },
       { id: "C", name: "Glute-Bias 45° Back Extension", sets: 3, reps: "12–15", rest: "1m 30s", type: "isolation", muscle: "Glutes", cue: "Round the upper back, drive with the glutes, squeeze at the top. A lighter hip thrust works as a swap." },
-      { id: "D", name: "Leg Extension Machine", sets: 2, reps: "12–15", rest: "1m", type: "isolation", muscle: "Quads" },
+      { id: "D", name: "Leg Extension Machine", sets: 3, reps: "12–15", rest: "1m", type: "isolation", muscle: "Quads" },
       { id: "E", name: "Hip Abduction Machine", sets: 3, reps: "15–20", rest: "1m", type: "isolation", muscle: "Glutes" },
       { id: "F", name: "Seated Calf Raise Machine", sets: 4, reps: "10–15", rest: "1m", type: "isolation", muscle: "Calves" },
       { id: "G", name: "Hanging Leg Raise", sets: 3, reps: "10–15", rest: "1m", type: "isolation", muscle: "Abs", bodyweight: true, cue: "Posterior pelvic tilt at the top. Curl the pelvis up, don't just lift the legs." },
@@ -75,7 +78,8 @@ export const PROGRAM = {
       { id: "D", name: "Pec Deck", sets: 3, reps: "12–15", rest: "1m", type: "isolation", muscle: "Chest" },
       { id: "E", name: "DB Lateral Raise", sets: 4, reps: "12–20", rest: "1m", type: "isolation", muscle: "Shoulders" },
       { id: "F", name: "Cable Curl", sets: 3, reps: "10–15", rest: "1m", type: "isolation", muscle: "Biceps" },
-      { id: "G", name: "DB Overhead Tricep Extension", sets: 3, reps: "10–15", rest: "1m", type: "isolation", muscle: "Triceps" },
+      { id: "G", name: "DB Overhead Tricep Extension", sets: 4, reps: "10–15", rest: "1m", type: "isolation", muscle: "Triceps" },
+      { id: "H", name: "DB Shrug", sets: 3, reps: "10–15", rest: "1m", type: "isolation", muscle: "Traps", cue: "Straight up and back, hold the top 1 second, full stretch at the bottom. No rolling." },
     ],
   },
 };
@@ -270,7 +274,7 @@ export const NAME_ALIASES = {
 // "Seated Calf Raise" resolves to "Seated Calf Raise Machine" instead of starting a
 // second history. The library is built from the program, the apartment swaps, the
 // extras below and any custom exercises added in the app.
-export const MUSCLES = ["Chest", "Back", "Shoulders", "Biceps", "Triceps", "Quads", "Hamstrings", "Glutes", "Calves", "Abs"];
+export const MUSCLES = ["Chest", "Back", "Shoulders", "Traps", "Biceps", "Triceps", "Quads", "Hamstrings", "Glutes", "Calves", "Abs"];
 export const exKey = s => String(s ?? "").toLowerCase().replace(/[^a-z0-9]+/g, " ").trim();
 
 // Other names people type or older builds used, keyed by the official name.

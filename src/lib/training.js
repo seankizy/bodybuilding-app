@@ -38,6 +38,7 @@ export const VOLUME_LANDMARKS = {
   Shoulders: { mev: Math.round(8  * SCALE), mav: Math.round(18 * SCALE), mrv: Math.round(26 * SCALE) },
   Biceps:    { mev: Math.round(8  * SCALE), mav: Math.round(16 * SCALE), mrv: Math.round(20 * SCALE) },
   Triceps:   { mev: Math.round(8  * SCALE), mav: Math.round(16 * SCALE), mrv: Math.round(20 * SCALE) },
+  Traps:     { mev: Math.round(4  * SCALE), mav: Math.round(12 * SCALE), mrv: Math.round(18 * SCALE) },
   Calves:    { mev: Math.round(8  * SCALE), mav: Math.round(16 * SCALE), mrv: Math.round(20 * SCALE) },
 };
 export function cycleVolume(entries, cycleAnchor, endDate = null) {
@@ -792,7 +793,7 @@ export function sessionHeatmap(entries) {
 // Push/pull balance — sets per category over last cycle
 export function pushPullBalance(entries) {
   const PUSH_MUSCLES = new Set(["Chest", "Shoulders", "Triceps"]);
-  const PULL_MUSCLES = new Set(["Back", "Biceps"]);
+  const PULL_MUSCLES = new Set(["Back", "Biceps", "Traps"]);
   const cutoff = new Date();
   cutoff.setDate(cutoff.getDate() - 8);
   const cutoffStr = localDateStr(cutoff);
