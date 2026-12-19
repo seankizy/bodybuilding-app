@@ -41,8 +41,8 @@ export function weightTrend(weightLog, end) {
 export function surplusAdvice(rate) {
   if (rate == null) return { action: "none", carbs: 0, text: "Not enough weigh-ins to judge the trend. Weigh in at least 3 mornings a week." };
   // Coach (Oct 5): aim for about +0.5 lb/week, judged on the 7-day average, not single
-  // weigh-ins. A band of 0.25 to 0.75 counts as on target.
+  // weigh-ins. A band of 0.25 to 0.5 (2027 mass plan, Dec 18, 2026) counts as on target.
   if (rate < 0.25) return { action: "add", carbs: 38, text: `Gaining ${rate.toFixed(2)} lb/week, under the +0.5 target. Add 150 kcal of carbs (about 38g) to both day types.` };
-  if (rate > 0.75) return { action: "remove", carbs: -38, text: `Gaining ${rate.toFixed(2)} lb/week, over the +0.5 target. Take 150 kcal of carbs (about 38g) out of both day types.` };
+  if (rate > 0.5) return { action: "remove", carbs: -38, text: `Gaining ${rate.toFixed(2)} lb/week, over the +0.5 target. Take 150 kcal of carbs (about 38g) out of both day types.` };
   return { action: "hold", carbs: 0, text: `Gaining ${rate.toFixed(2)} lb/week, right around the +0.5 lb target. Keep the current targets.` };
 }
