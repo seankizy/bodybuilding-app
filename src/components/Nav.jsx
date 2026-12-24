@@ -47,7 +47,7 @@ export function ResumeBar({ session, onResume, onDismiss }) {
   const dateLabel = isToday ? "" : ` · ${fmtDate(session.date)}`;
   return (
     <div style={{
-      position: "fixed", bottom: "auto", top: "calc(var(--app-h, 100vh) - 72px - max(0px, env(safe-area-inset-bottom) - 28px))", transform: "translateY(-100%)", left: 0, right: 0, margin: "0 auto",
+      position: "fixed", bottom: "auto", top: "calc(var(--app-h, 100vh) + var(--vv-shift, 0px) - 72px - max(0px, env(safe-area-inset-bottom) - 28px))", transform: "translateY(-100%)", left: 0, right: 0, margin: "0 auto",
       width: "calc(100% - 36px)", maxWidth: 394,
       background: C.sheet, border: C.cardBorder,
       borderRadius: 16, padding: "11px 16px",
@@ -91,7 +91,7 @@ export function BottomNav({ tab, setTab, onOpenMenu }) {
     { id: "weight", label: "Weight", Icon: Scale },
   ];
   return (
-    <div style={{ position: "fixed", bottom: "auto", top: "var(--app-h, 100vh)", transform: "translateY(-100%)", left: 0, right: 0, margin: "0 auto", width: "100%", maxWidth: 430, background: "rgba(8,8,8,0.88)", borderTop: "1px solid rgba(255,255,255,0.08)", backdropFilter: "blur(12px)", WebkitBackdropFilter: "blur(12px)", display: "flex", padding: "12px 0 max(28px, env(safe-area-inset-bottom))", zIndex: 50 }}>
+    <div style={{ position: "fixed", bottom: "auto", top: "calc(var(--app-h, 100vh) + var(--vv-shift, 0px))", transform: "translateY(-100%)", left: 0, right: 0, margin: "0 auto", width: "100%", maxWidth: 430, background: "rgba(8,8,8,0.88)", borderTop: "1px solid rgba(255,255,255,0.08)", backdropFilter: "blur(12px)", WebkitBackdropFilter: "blur(12px)", display: "flex", padding: "12px 0 max(28px, env(safe-area-inset-bottom))", zIndex: 50 }}>
       {tabs.map(t => {
         const active = tab === t.id;
         return (
