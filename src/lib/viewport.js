@@ -127,6 +127,23 @@ export function installViewportFix() {
   };
   setAppH();
   window.addEventListener("resize", setAppH);
+  // --vv-shift: how far iOS has left the visible screen below the top of the layout
+  // viewport (visualViewport.offsetTop). After the keyboard closes, iOS can leave this
+  // stuck at roughly the keyboard height, which drags every fixed bar and the marble
+  // background up to mid-screen (Sean, Dec 24, 2026). Fixed chrome adds this back so
+  // it lands at the true bottom. Zero in the normal state, so it never moves a bar
+  // that is already right, and ignored while typing.
+  const setShift = () => {
+    const vv = window.visualViewport;
+    const v = vv && !isTextField(document.activeElement) ? Math.max(0, Math.round(vv.offsetTop)) : 0;
+    root.style.setProperty("--vv-shift", `${v}px`);
+  };
+  setShift();
+  window.visualViewport?.addEventListener("resize", setShift);
+  window.visualViewport?.addEventListener("scroll", setShift);
+  window.addEventListener("scroll", setShift, { passive: true });
+  document.addEventListener("focusin", setShift);
+  document.addEventListener("focusout", () => [0, 120, 350, 700, 1200].forEach(t => setTimeout(setShift, t)));
   window.addEventListener("orientationchange", () => setTimeout(setAppH, 300));
   // iOS can throw the page to the bottom when a focused field re-renders on each
   // keystroke (set rows in a live workout, Sean, Dec 6, 2026). Remember where the
