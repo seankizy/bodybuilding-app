@@ -1066,12 +1066,12 @@ function AppInner({ onBrief }) {
             : applyReadiness(sug0, readinessLevel(activeEntry.readiness));
           if (!sug) return (di?.cue ? <div style={{ margin: "0 18px 14px" }}><CueLine cue={di.cue} label={di.label} /></div> : null);
           const LABEL = {
-            add_weight: "Add weight", add_reps: "Chase reps",
+            add_weight: "Add weight", add_reps: "Chase reps", less_help: "Less help",
             hold: sug.calibrate ? "Calibrate" : "Hold steady", back_off: "Ease off", deload: "Deload",
             block_start: "Block start", coach: "Coach target",
           };
           // Emphasize only when the suggestion is a real change from last time
-          const isChange = sug.action === "add_weight" || sug.action === "back_off" || sug.action === "deload" || sug.action === "block_start" || sug.action === "coach";
+          const isChange = sug.action === "add_weight" || sug.action === "less_help" || sug.action === "back_off" || sug.action === "deload" || sug.action === "block_start" || sug.action === "coach";
           const accent = isChange ? LAKE.sky : C.textDim;
           const alreadyApplied = activeMv.sets.length > 0 && String(activeMv.sets[0].w) === String(sug.weight);
           return (
