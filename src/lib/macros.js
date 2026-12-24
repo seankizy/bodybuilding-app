@@ -5,8 +5,10 @@ export const DEFAULT_MACRO_TARGETS = {
   // raised so the surplus holds every day. Adjust every 2 weeks off the 7-day
   // average weight (see the check-in card): under +0.25 lb/wk add 150 kcal of carbs,
   // over +0.5 lb/wk remove 150 (tightened from 0.75 for the 2027 mass plan).
-  training: { p: 200, c: 330, f: 75 }, // ~2,795 kcal
-  rest:     { p: 200, c: 270, f: 70 }, // ~2,510 kcal
+  // Locked Dec 23, 2026 to the targets Sean actually runs (2027 mass plan), so a
+  // reset or new phone never falls back to the older, lower numbers.
+  training: { p: 200, c: 368, f: 75 }, // ~2,947 kcal
+  rest:     { p: 200, c: 308, f: 70 }, // ~2,662 kcal
 };
 export function macroCals(p, c, f) {
   return Math.round((parseFloat(p)||0) * 4 + (parseFloat(c)||0) * 4 + (parseFloat(f)||0) * 9);
