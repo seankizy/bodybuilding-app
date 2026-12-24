@@ -182,6 +182,38 @@ export function realLoad(w, type, location) {
 // whole history rather than only at the single most recent session.
 // True for a dumbbell, barbell, EZ bar, or kettlebell movement. Anything that
 // names a machine, cable, Smith machine, or stack is treated as gym-specific.
+// Assisted machines (assisted dip, assisted pull-up): the number is help, so less is
+// harder. Progress means taking help away (Sean, Dec 24, 2026).
+export function isAssisted(name = "") {
+  return /assist/i.test(String(name));
+}
+function assistedSuggestion(entries, mvName, repsTarget, opts = {}) {
+  const sessions = movementSessions(entries, mvName, opts.excludeEntryId ?? null, false, opts.location ?? null);
+  if (!sessions.length) return null;
+  const recent = sessions[0];
+  // The hardest set is the one with the least help.
+  const top = recent.sets.reduce((a, b) => (b.w < a.w ? b : a));
+  const range = parseRepRange(repsTarget, top.setNum);
+  const gs = gymLoadStep(opts.location, mvName);
+  const step = gs ?? opts.loadStep ?? 5;
+  const w = top.w;
+  const base = { lastWeight: w, lastDate: recent.date };
+  if (opts.isDeloadWeek) {
+    const more = Math.round((w + Math.max(step, w * 0.15)) * 4) / 4;
+    return { ...base, action: "deload", weight: more, reason: `Deload cycle. Add help (about ${more}) and stop well short of failure.` };
+  }
+  if (range && top.r >= range.max) {
+    if (w <= 0) return { ...base, action: "add_reps", weight: 0, reason: `${top.r} reps with no help. You have outgrown the assist: swap to a weighted version.` };
+    const less = Math.max(0, Math.round((w - step) * 4) / 4);
+    return { ...base, action: "less_help", weight: less, reason: `Last time: ${top.r} reps with ${w} of help, top of range. Move the pin one plate lighter, about ${less} of help.` };
+  }
+  const avgRIR = recent.avgRIR;
+  if (range && top.r < range.min && (avgRIR == null || avgRIR <= 1)) {
+    const more = Math.round((w + step) * 4) / 4;
+    return { ...base, action: "back_off", weight: more, reason: `Last time: ${top.r} reps with ${w} of help, under the ${range.min} to ${range.max} target. Add a plate of help, about ${more}, and rebuild reps.` };
+  }
+  return { ...base, action: "hold", weight: w, reason: range ? `Keep ${w} of help and work toward ${range.max} reps, then take a plate away.` : `Keep ${w} of help and add reps.` };
+}
 export function isFreeWeight(name = "") {
   const n = String(name);
   if (/machine|smith|cable|pulley|stack|pec deck|hack squat|leg press|pulldown|selectorized/i.test(n)) return false;
@@ -278,6 +310,7 @@ export function accessorySetsNeeded(totalSets) {
 // Public entry point: the engine's suggestion, capped at this gym's machine max
 // (see lib/equipment.js). Never suggests more than the machine can hold.
 export function suggestProgression(entries, mvName, repsTarget, type, opts = {}) {
+  if (isAssisted(mvName)) return assistedSuggestion(entries, mvName, repsTarget, opts);
   const gs = opts.bodyweight ? null : gymLoadStep(opts.location, mvName);
   if (gs) opts = { ...opts, loadStep: gs, gymStep: gs };
   let sug = suggestProgressionCore(entries, mvName, repsTarget, type, opts);
@@ -609,6 +642,7 @@ export function getPersonalRecords(entries) {
 
 // Check if this session's movement is a new PR
 export function isNewPR(entry, mv, allEntries) {
+  if (isAssisted(mv.name)) return false;
   const best = bestSetForMovement(mv, !entry.completedAt);
   if (!best) return false;
   const prevEntries = allEntries.filter(e => e.date < entry.date);
@@ -620,6 +654,7 @@ export function isNewPR(entry, mv, allEntries) {
 // Detailed PR info for a single movement in a session — used by the Complete Workout
 // summary to show exactly what improved (weight, reps, or estimated 1RM) and by how much.
 export function detailedPRForMovement(entry, mv, allEntries) {
+  if (isAssisted(mv.name)) return null;
   const best = bestSetForMovement(mv, !entry.completedAt);
   if (!best || !mv.name) return null;
   const prevEntries = allEntries.filter(e => e.date < entry.date);
@@ -674,7 +709,7 @@ export const PLATEAU_SESSIONS = 3;
 // A lift has stalled when its last 3 or more sessions at this gym (this block, no
 // deload weeks) failed to beat its best. The fix depends on how hard those sets were.
 export function detectPlateau(entries, mvName, o = {}) {
-  if (o.isDeloadWeek) return null;
+  if (o.isDeloadWeek || isAssisted(mvName)) return null;
   const sess = workingSessions(entries, mvName, o);
   if (sess.crossGym || sess.length < PLATEAU_SESSIONS + 1) return null;
   const chrono = [...sess].reverse();
@@ -782,7 +817,7 @@ export function applyReadiness(sug, level) {
 // 1RM. Returned only when it is within reach: no more than 2 reps past the range top.
 export function prForecast(entries, mvName, weight, repsTarget, excludeEntryId = null) {
   const w = parseFloat(weight);
-  if (!mvName || !(w > 0)) return null;
+  if (!mvName || !(w > 0) || isAssisted(mvName)) return null;
   const hist = movementHistory(entries.filter(e => e.id !== excludeEntryId), mvName);
   if (hist.length < 2) return null;
   // The target must strictly beat the best set as logged. Compare raw weight x reps
