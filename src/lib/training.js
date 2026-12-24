@@ -288,6 +288,31 @@ export function suggestProgression(entries, mvName, repsTarget, type, opts = {})
   // A weight carried over from a kg session (travel dumbbells) is not a real lb
   // weight: 10 kg reads as 22.0462. Snap it to something on the rack here.
   if (sug && !gs && sug.weight > 0) sug = { ...sug, weight: realLoad(sug.weight, type, opts.location) };
+  // One voice: a compound that has stalled while grinding every set gets the reset
+  // weight from detectPlateau, never a jump that contradicts the Stalled card.
+  if (sug && !opts.bodyweight && !opts.isDeloadWeek && ["add_weight", "hold", "add_reps"].includes(sug.action)) {
+    const pl = detectPlateau(entries, mvName, { ...opts, type, repsTarget });
+    if (pl?.kind === "reset" && pl.weight) {
+      return { action: "back_off", weight: pl.weight, lastWeight: sug.lastWeight, lastDate: sug.lastDate, reason: `Stalled ${pl.sessions} sessions. ${pl.fix}` };
+    }
+  }
+  // Free weights carry across gyms, but a jump earned on other gear (travel
+  // dumbbells) cannot push past a weight that fell short of the range here.
+  if (sug?.action === "add_weight" && opts.location) {
+    const sess = movementSessions(entries, mvName, opts.excludeEntryId ?? null, false, opts.location);
+    const recent = sess[0];
+    const here = sess.find(x => x.location === opts.location);
+    if (recent && here && recent !== here) {
+      const range = parseRepRange(repsTarget, here.topSet.setNum);
+      if (range && here.topSet.r < range.max && sug.weight > here.topSet.w) {
+        const other = LOCATIONS[recent.location]?.short ?? "other";
+        return {
+          action: "hold", weight: here.topSet.w, lastWeight: here.topSet.w, lastDate: here.date,
+          reason: `Your last session was on ${other} gear. Here you last did ${here.topSet.w} x ${here.topSet.r}, so earn ${range.max} reps at ${here.topSet.w} before going heavier.`,
+        };
+      }
+    }
+  }
   if (!sug || opts.bodyweight) return sug;
   const max = opts.machineMax !== undefined ? opts.machineMax : machineMax(opts.location, mvName);
   if (!(max > 0) || !(sug.weight > max)) return sug;
