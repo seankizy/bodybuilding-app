@@ -3388,7 +3388,7 @@ The totals MUST equal the sum of the items. Do not let the totals disagree with 
         </div>
         {/* Sean's why (Dec 23, 2026), read before every session. */}
         <div style={{ marginTop: 16, paddingLeft: 12, borderLeft: "2px solid rgba(255,255,255,0.22)", fontSize: 15, fontStyle: "italic", color: C.text, fontFamily: SANS, lineHeight: 1.45 }}>
-          I take up space on purpose. Strength is my devotion. I show up for it the way I want to show up for everything.
+          Strength is my devotion. I show up for it the way I want to show up for everything. I love to take up space. My body is meant to give big.
         </div>
       </div>
 
