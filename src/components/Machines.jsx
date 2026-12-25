@@ -6,7 +6,8 @@ import { LOCATIONS } from "../program.js";
 // Machines reference: photo, name and starting weight for each machine, by gym.
 export function MachinesScreen() {
   const [zoom, setZoom] = useState(null);
-  const gyms = [...new Set(MACHINES.map(m => m.gym))];
+  const groupOf = m => m.club ?? LOCATIONS[m.gym]?.label ?? m.gym;
+  const gyms = [...new Set(MACHINES.map(groupOf))];
   return (
     <>
       <div style={{ padding: "52px 18px 16px", paddingTop: SAFE_TOP, background: "transparent" }}>
@@ -14,10 +15,10 @@ export function MachinesScreen() {
         <div style={{ ...TITLE, color: C.text }}>Machines</div>
         <div style={{ fontSize: 12, color: C.textDim, marginTop: 6, fontFamily: SANS }}>Starting weight is the load before any plates.</div>
       </div>
-      {gyms.map(g => (
-        <div key={g} style={{ padding: "0 18px 120px" }}>
-          <div style={{ fontSize: 12, letterSpacing: 0.2, color: C.textDim, fontFamily: SANS, fontWeight: 600, margin: "6px 0 10px" }}>{LOCATIONS[g]?.label ?? LOCATIONS[g]?.short ?? g}</div>
-          {MACHINES.filter(m => m.gym === g).map(m => (
+      {gyms.map((g, i) => (
+        <div key={g} style={{ padding: i === gyms.length - 1 ? "0 18px 120px" : "0 18px 8px" }}>
+          <div style={{ fontSize: 12, letterSpacing: 0.2, color: C.textDim, fontFamily: SANS, fontWeight: 600, margin: "6px 0 10px" }}>{g}</div>
+          {MACHINES.filter(m => groupOf(m) === g).map(m => (
             <div key={m.id} style={{ marginBottom: 14, borderRadius: 16, overflow: "hidden", background: C.surface, border: C.cardBorder }}>
               <img src={m.photo} alt={m.name} loading="lazy" onClick={() => setZoom(m)}
                 style={{ width: "100%", height: 220, objectFit: "cover", display: "block", cursor: "zoom-in" }} />
