@@ -33,6 +33,13 @@ export const MACHINES = [
     matches: ["Seated Calf Raise Machine", "Seated Calf Raise", "Seated Calf Raises", "Seated Calf Machine", "Seated Calf"],
     note: "Empty lever is 25 lb. Total load is 25 lb plus your plates. Max load is 225 lb.",
   },
+  {
+    id: "bloomfield-glute-drive", gym: "equinox", club: "Equinox Bloomfield Hills (MI)", name: "Glute Drive",
+    brand: "Nautilus", model: "Leverage Glute Drive (NP-L1131)",
+    startLb: 15, maxLb: 360, photo: "/machines/bloomfield-glute-drive.jpg",
+    matches: ["Glute Drive", "Nautilus Glute Drive", "Glute Drive Machine"],
+    note: "Plate loaded, belt across the hips. Empty arm is 15 lb; log only your plates. Max is four 45s per side (360 lb).",
+  },
 ];
 
 export function machineFor(location, exerciseName) {
