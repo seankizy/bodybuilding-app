@@ -1058,6 +1058,7 @@ function AppInner({ onBrief }) {
               startWeight: progEx?.startWeight ?? null,
               location: activeEntry.location ?? "equinox",
               setsTarget: activeMv.setsTarget ?? progEx?.sets ?? null,
+              entry: activeEntry, mv: activeMv,
             }
           );
           const di = deloadInfo(entries, activeEntry, activeMv);
@@ -1068,10 +1069,10 @@ function AppInner({ onBrief }) {
           const LABEL = {
             add_weight: "Add weight", add_reps: "Chase reps", less_help: "Less help",
             hold: sug.calibrate ? "Calibrate" : "Hold steady", back_off: "Ease off", deload: "Deload",
-            block_start: "Block start", coach: "Coach target",
+            block_start: "Block start", coach: "Coach target", swap: "Swap",
           };
           // Emphasize only when the suggestion is a real change from last time
-          const isChange = sug.action === "add_weight" || sug.action === "less_help" || sug.action === "back_off" || sug.action === "deload" || sug.action === "block_start" || sug.action === "coach";
+          const isChange = sug.action === "swap" || sug.action === "add_weight" || sug.action === "less_help" || sug.action === "back_off" || sug.action === "deload" || sug.action === "block_start" || sug.action === "coach";
           const accent = isChange ? LAKE.sky : C.textDim;
           const alreadyApplied = activeMv.sets.length > 0 && String(activeMv.sets[0].w) === String(sug.weight);
           return (
@@ -1104,7 +1105,14 @@ function AppInner({ onBrief }) {
                   Apply {unitText(`${sug.weight} lbs`, activeEntry.location ?? "equinox")} to unlogged sets
                 </button>
               )}
-              {!(progEx?.bodyweight ?? activeMv.bodyweight) && (() => {
+              {sug.action === "swap" && sug.alt && (
+                <button
+                  onClick={() => swapMovementTo(activeEntry.id, activeMv.id, sug.alt, "Stalled")}
+                  style={{ marginTop: 10, padding: "8px 14px", borderRadius: 9, background: accent, border: "none", color: C.ink, fontSize: 12, fontWeight: 600, cursor: "pointer", fontFamily: SANS }}>
+                  Swap to {sug.alt.name}
+                </button>
+              )}
+              {sug.action !== "swap" && !(progEx?.bodyweight ?? activeMv.bodyweight) && (() => {
                 const here = activeEntry.location ?? "equinox";
                 const mx = machineMax(here, activeMv.name);
                 return (
@@ -1167,7 +1175,7 @@ function AppInner({ onBrief }) {
             <>
               {level && level !== "good" && card(C.warn, `Recovery · ${level}`, READINESS_TEXT[level])}
               {pr && card(C.text, "PR in reach", `${fmtW(pr.weight, activeEntry.location ?? "equinox")} × ${pr.reps} beats your best ever (${fmtW(pr.bestW, activeEntry.location ?? "equinox")} × ${pr.bestR}, ${fmtDate(pr.bestDate)}).`)}
-              {plateau && card(C.warn, `Stalled · ${plateau.sessions} sessions`, `No new best since ${fmtDate(plateau.since)}. ${plateau.fix}`,
+              {plateau && plateau.kind !== "swap" && card(C.warn, `Stalled · ${plateau.sessions} sessions`, `No new best since ${fmtDate(plateau.since)}. ${plateau.fix}`,
                 plateau.kind === "reset" && plateau.weight ? smallBtn(`Use ${fmtW(plateau.weight, activeEntry.location ?? "equinox")} today`, () => updateMovement(activeEntry.id, activeMv.id, { sets: activeMv.sets.map(st => (st.r !== "" && st.r != null) ? st : { ...st, w: String(plateau.weight) }) }), true) : null)}
               {setSug && card(C.warn, setSug.dir === "add" ? `Add a set · ${setSug.to} sets` : `Drop a set · ${setSug.to} sets`, setSug.reason,
                 <div>

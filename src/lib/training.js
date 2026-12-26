@@ -328,6 +328,12 @@ export function suggestProgression(entries, mvName, repsTarget, type, opts = {})
     if (pl?.kind === "reset" && pl.weight) {
       return { action: "back_off", weight: pl.weight, lastWeight: sug.lastWeight, lastDate: sug.lastDate, reason: `Stalled ${pl.sessions} sessions. ${pl.fix}` };
     }
+    // A long stall with an alternative on hand: the swap is the advice, not another
+    // session at the same weight. The Stalled card stays quiet so there is one voice.
+    if (pl?.kind === "swap" && pl.alt) {
+      return { action: "swap", weight: 0, alt: pl.alt, lastWeight: sug.lastWeight, lastDate: sug.lastDate,
+        reason: `No new best in ${pl.sessions} sessions (since ${fmtDate(pl.since)}). Swap to ${pl.alt.name} today; a new angle restarts progress. Start light and take every set to failure.` };
+    }
   }
   // Free weights carry across gyms, but a jump earned on other gear (travel
   // dumbbells) cannot push past a weight that fell short of the range here.
@@ -722,8 +728,9 @@ export function detectPlateau(entries, mvName, o = {}) {
   const avgRIR = rirs.length ? rirs.reduce((a, b) => a + b, 0) / rirs.length : null;
   const top = realLoad(sess[0].topSet.w, o.type ?? "isolation", o.location);
   const iso = (o.type ?? "isolation") !== "compound";
-  let alt = null;
-  if (o.entry && o.mv) alt = slotAlternatives(o.entry, o.mv)[0]?.name ?? null;
+  let altEx = null;
+  if (o.entry && o.mv) altEx = slotAlternatives(o.entry, o.mv)[0] ?? null;
+  const alt = altEx?.name ?? null;
   let kind, fix, weight = null;
   // Isolation goes to failure on every set by design (Sean, Nov 30, 2026), so a low
   // RIR there is the plan, not grinding. Only compounds get the reset.
@@ -757,7 +764,8 @@ export function detectPlateau(entries, mvName, o = {}) {
       ? `Stay at ${top} and add one rep to a single set each session. Small wins break a stall.${avgRIR == null ? " Log RIR so the app can tell fatigue from effort." : ""}`
       : `Add one rep to a single set each session. Small wins break a stall.`;
   }
-  return { sessions: n, since: chrono[bestIdx].date, best: Math.round(best), kind, fix, weight };
+  const since = chrono[bestIdx].date;
+  return { sessions: n, since, best: Math.round(best), kind, fix, weight, alt: kind === "swap" ? altEx : null };
 }
 // Proposes one more or one fewer working set, from the last two sessions at this gym.
 //   add: every prescribed set done, the final set still ended at RIR 2+, and reps
