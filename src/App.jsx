@@ -1069,10 +1069,10 @@ function AppInner({ onBrief }) {
           const LABEL = {
             add_weight: "Add weight", add_reps: "Chase reps", less_help: "Less help",
             hold: sug.calibrate ? "Calibrate" : "Hold steady", back_off: "Ease off", deload: "Deload",
-            block_start: "Block start", coach: "Coach target", swap: "Swap",
+            block_start: "Block start", coach: "Coach target", swap: "Swap", swap_start: "Swap start",
           };
           // Emphasize only when the suggestion is a real change from last time
-          const isChange = sug.action === "swap" || sug.action === "add_weight" || sug.action === "less_help" || sug.action === "back_off" || sug.action === "deload" || sug.action === "block_start" || sug.action === "coach";
+          const isChange = sug.action === "swap" || sug.action === "swap_start" || sug.action === "add_weight" || sug.action === "less_help" || sug.action === "back_off" || sug.action === "deload" || sug.action === "block_start" || sug.action === "coach";
           const accent = isChange ? LAKE.sky : C.textDim;
           const alreadyApplied = activeMv.sets.length > 0 && String(activeMv.sets[0].w) === String(sug.weight);
           return (
