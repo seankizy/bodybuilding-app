@@ -314,6 +314,8 @@ export function suggestProgression(entries, mvName, repsTarget, type, opts = {})
   const gs = opts.bodyweight ? null : gymLoadStep(opts.location, mvName);
   if (gs) opts = { ...opts, loadStep: gs, gymStep: gs };
   let sug = suggestProgressionCore(entries, mvName, repsTarget, type, opts);
+  // A swapped-in lift with no history of its own starts from the lift it replaced.
+  if (!sug && !opts.bodyweight && opts.mv?.swappedFrom) sug = swapStartSuggestion(entries, opts.mv.swappedFrom, mvName, repsTarget, type, opts);
   // Whatever path produced it, the weight must exist on this gym's gear.
   if (sug && gs && sug.weight > 0 && sug.weight % gs !== 0) {
     sug = { ...sug, weight: snapToStep(sug.weight, gs, sug.action === "add_weight" ? "up" : "down") };
@@ -388,6 +390,27 @@ export function suggestProgression(entries, mvName, repsTarget, type, opts = {})
     crossGym: !!sessions.crossGym,
     otherLabel: recent ? LOCATIONS[recent.location]?.short : null,
   });
+}
+// Starting point for a lift just swapped in, read from the last session of the lift
+// it replaced. Leaving a harder position (incline, preacher, seated, spider) for a
+// standing or flat version adds one step; otherwise the same load. Always framed as
+// a first guess: the set to failure (or 1 to 2 RIR on compounds) finds the real load.
+function swapStartSuggestion(entries, fromName, mvName, repsTarget, type, opts = {}) {
+  const sess = movementSessions(entries, fromName, opts.excludeEntryId ?? null, false, opts.location ?? null);
+  const last = sess[0];
+  if (!last || !(last.topSet.w > 0)) return null;
+  const hard = /incline|preacher|spider|seated|bayesian/i;
+  const step = gymLoadStep(opts.location, mvName) ?? opts.loadStep ?? (/\b(db|dumbbell)\b/i.test(mvName) ? 5 : type === "compound" ? 5 : 2.5);
+  const easier = hard.test(fromName) && !hard.test(mvName);
+  const from = realLoad(last.topSet.w, type, opts.location);
+  const w = easier ? from + step : from;
+  const range = parseRepRange(repsTarget);
+  const r = range ? `${range.min} to ${range.max}` : "your range";
+  const effort = type === "compound" ? "with 1 to 2 reps in reserve" : "to failure";
+  return {
+    action: "swap_start", weight: w, lastWeight: null, lastDate: null,
+    reason: `First time on ${mvName}. Your last ${fromName} was ${from} x ${last.topSet.r} (${fmtDate(last.date)})${easier ? ", and this position is a little stronger" : ""}. Start at ${w} and take set 1 ${effort}: over ${range?.max ?? "the top"} reps, go up a step; under ${range?.min ?? "the bottom"}, drop a step. Aim for ${r}.`,
+  };
 }
 function suggestProgressionCore(entries, mvName, repsTarget, type, opts = {}) {
   const {
