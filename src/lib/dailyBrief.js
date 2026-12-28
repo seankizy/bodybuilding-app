@@ -245,7 +245,8 @@ export function briefLift(entries, ex, isDeload, location = null) {
   const plateau = detectPlateau(entries, ex.name, { bodyweight: !!ex.bodyweight, location, isDeloadWeek: isDeload, type: ex.type, loadStep: ex.loadStep ?? null, repsTarget: ex.reps, setsTarget: ex.sets ?? null });
   const pr = !isDeload && sug?.action !== "back_off" ? prForecast(entries, ex.name, w ?? top?.w, ex.reps) : null;
   return {
-    plateau: plateau ? `Stalled ${plateau.sessions} sessions. ${plateau.fix}` : null,
+    // One voice: when there is a suggestion it already holds the stall advice and load.
+    plateau: plateau && !sug ? `Stalled ${plateau.sessions} sessions. ${plateau.fix}` : sug?.stalled ? `Stalled ${sug.stalled} sessions. ${sug.reason.replace(/^No new best[^.]*\. /, "")}` : null,
     pr: pr ? `PR in reach: ${pr.weight} x ${pr.reps} beats your best (${pr.bestW} x ${pr.bestR})` : null,
     name: ex.name, sets: ex.sets, reps: ex.reps, rest: ex.rest, muscle: ex.muscle,
     last: top ? ((top.w || 0) > 0 ? `${top.w} x ${top.r}` : `${top.r} reps`) : null,

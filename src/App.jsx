@@ -1145,7 +1145,11 @@ function AppInner({ onBrief }) {
             repsTarget: activeMv.repsTarget, setsTarget: activeMv.setsTarget ?? progEx?.sets ?? null,
             entry: activeEntry, mv: activeMv,
           };
-          const plateau = detectPlateau(entries, activeMv.name, o);
+          // One verdict per movement: when the Suggested card is on screen it already
+          // carries any stall advice, so the Stalled card only shows when it is not.
+          const suggestedOnScreen = !!deloadInfo(entries, activeEntry, activeMv)?.plan
+            || !!suggestProgression(entries, activeMv.name, activeMv.repsTarget, o.type, { ...o, startWeight: progEx?.startWeight ?? null });
+          const plateau = suggestedOnScreen ? null : detectPlateau(entries, activeMv.name, o);
           const setSug = suggestSetCount(entries, activeMv.name, o);
           const firstW = activeMv.sets.find(st => parseFloat(st.w) > 0)?.w;
           const pr = deloadNow(entries, activeEntry.date, meso.isDeload) ? null : prForecast(entries, activeMv.name, firstW, activeMv.repsTarget, activeEntry.id);
