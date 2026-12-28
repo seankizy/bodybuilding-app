@@ -334,6 +334,30 @@ export function suggestProgression(entries, mvName, repsTarget, type, opts = {})
       return { action: "swap", weight: 0, alt: pl.alt, lastWeight: sug.lastWeight, lastDate: sug.lastDate,
         reason: `No new best in ${pl.sessions} sessions (since ${fmtDate(pl.since)}). Swap to ${pl.alt.name} today; a new angle restarts progress. Start light and take every set to failure.` };
     }
+    // Any other stall: the stall advice becomes the one verdict, at his recent
+    // working weight, so no second card can name a different load.
+    if (pl && pl.kind !== "reset" && pl.kind !== "swap") {
+      const stayW = pl.stay > 0 ? pl.stay : sug.weight;
+      sug = { action: "hold", weight: stayW, lastWeight: sug.lastWeight, lastDate: sug.lastDate, stalled: pl.sessions,
+        reason: `No new best in ${pl.sessions} sessions (since ${fmtDate(pl.since)}). ${pl.fix}` };
+    } else if (!pl) {
+      // Coming off an easy day (RIR 3+ or clearly lighter): go back to the recent
+      // working weight, never progress from the light load as if it were the bar.
+      const sess = workingSessions(entries, mvName, { ...opts, bodyweight: false });
+      const easy = easySessionSet(sess);
+      const hard = sess.find(x => !easy.has(x));
+      if (sess[0] && easy.has(sess[0]) && hard && hard.topSet.w > 0) {
+        const st = opts.gymStep ?? opts.loadStep ?? (type === "compound" ? 5 : 2.5);
+        const back = snapToStep(hard.topSet.w, st, "down");
+        if (back > sug.weight) {
+          const rir = sess[0].avgRIR != null ? `RIR ${Math.round(sess[0].avgRIR * 10) / 10}` : "light";
+          sug = { ...sug, action: "add_weight", weight: back,
+            reason: `Last time (${fmtDate(sess[0].date)}) was an easy day at ${sess[0].topSet.w} (${rir}), not a stall. Go back to your working weight: ${back} on every set, ${type === "compound" ? "1 to 2 reps in reserve" : "taken to failure"}.` };
+        } else if (sug.action === "add_weight") {
+          sug = { ...sug, reason: `${sug.reason} Last time was an easy day, so this also gets you back to working weight (${hard.topSet.w} on ${fmtDate(hard.date)}).` };
+        }
+      }
+    }
   }
   // Free weights carry across gyms, but a jump earned on other gear (travel
   // dumbbells) cannot push past a weight that fell short of the range here.
@@ -711,13 +735,36 @@ export function workingSessions(entries, mvName, o = {}) {
   out.crossGym = !!all.crossGym;
   return out;
 }
+// An easy day is light on purpose or by feel: every set left 3+ reps in the tank on
+// average, or the top weight sat clearly under (below 90% of) the recent working
+// weight. Easy days are not stall evidence and never set the "stay at" weight.
+// Weights are compared after the kg fix in movementSessions, so a 60 kg travel set
+// (132.2772 lb) reads as 132.5 and compares cleanly with 135.
+export const EASY_RIR = 3;
+export function easySessionSet(sess) {
+  const easy = new Set();
+  const hardTops = [];
+  for (const x of [...sess].reverse()) {
+    const ref = hardTops.length ? Math.max(...hardTops.slice(-3)) : 0;
+    const light = ref > 0 && x.topSet.w > 0 && x.topSet.w < ref * 0.9;
+    if ((x.avgRIR != null && x.avgRIR >= EASY_RIR) || light) easy.add(x);
+    else hardTops.push(x.topSet.w);
+  }
+  return easy;
+}
 export const PLATEAU_SESSIONS = 3;
 // A lift has stalled when its last 3 or more sessions at this gym (this block, no
 // deload weeks) failed to beat its best. The fix depends on how hard those sets were.
 export function detectPlateau(entries, mvName, o = {}) {
   if (o.isDeloadWeek || isAssisted(mvName)) return null;
-  const sess = workingSessions(entries, mvName, o);
-  if (sess.crossGym || sess.length < PLATEAU_SESSIONS + 1) return null;
+  const all = workingSessions(entries, mvName, o);
+  if (all.crossGym || !all.length) return null;
+  const easy = easySessionSet(all);
+  // The latest session was already an easy day: that is the reset. Let the
+  // progression card take him back up instead of calling it a stall.
+  if (easy.has(all[0])) return null;
+  const sess = all.filter(x => !easy.has(x));
+  if (sess.length < PLATEAU_SESSIONS + 1) return null;
   const chrono = [...sess].reverse();
   let best = -1, bestIdx = 0;
   chrono.forEach((x, i) => { const v = sessionScore(x); if (v > best + 0.5) { best = v; bestIdx = i; } });
@@ -726,7 +773,10 @@ export function detectPlateau(entries, mvName, o = {}) {
   const stalled = chrono.slice(bestIdx + 1);
   const rirs = stalled.map(x => x.avgRIR).filter(v => v != null);
   const avgRIR = rirs.length ? rirs.reduce((a, b) => a + b, 0) / rirs.length : null;
-  const top = realLoad(sess[0].topSet.w, o.type ?? "isolation", o.location);
+  // The weight to hold is his recent working weight: the heaviest top set across
+  // the stalled hard sessions, never a lighter day's load.
+  const workW = Math.max(...stalled.map(x => x.topSet.w));
+  const top = realLoad(workW, o.type ?? "isolation", o.location);
   const iso = (o.type ?? "isolation") !== "compound";
   let altEx = null;
   if (o.entry && o.mv) altEx = slotAlternatives(o.entry, o.mv)[0] ?? null;
@@ -765,7 +815,7 @@ export function detectPlateau(entries, mvName, o = {}) {
       : `Add one rep to a single set each session. Small wins break a stall.`;
   }
   const since = chrono[bestIdx].date;
-  return { sessions: n, since, best: Math.round(best), kind, fix, weight, alt: kind === "swap" ? altEx : null };
+  return { sessions: n, since, best: Math.round(best), kind, fix, weight, stay: top, alt: kind === "swap" ? altEx : null };
 }
 // Proposes one more or one fewer working set, from the last two sessions at this gym.
 //   add: every prescribed set done, the final set still ended at RIR 2+, and reps
