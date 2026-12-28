@@ -1248,8 +1248,21 @@ function AppInner({ onBrief }) {
                 onDelete={activeMv.sets.length > 1 ? () => removeSet(activeEntry.id, activeMv.id, i) : null}
                 onDone={() => {
                   const ts = s.done ? null : new Date().toISOString();
+                  // Checking off a set with an empty field logs the gray number shown in
+                  // it (last session's weight or reps), exactly as displayed. RIR is
+                  // never filled: effort is only what he taps.
+                  let logged = s;
+                  if (!s.done) {
+                    const g = s.rTarget && !s.r ? { ...(ghostSets[i] ?? {}), r: s.rTarget } : (ghostSets[i] ?? null);
+                    const empty = v => v === "" || v == null;
+                    const fill = {};
+                    if (g && empty(s.w) && !empty(g.w)) fill.w = String(g.w);
+                    if (g && empty(s.r) && !empty(g.r)) fill.r = String(g.r);
+                    for (const [k, v] of Object.entries(fill)) updateSet(activeEntry.id, activeMv.id, i, k, v);
+                    logged = { ...s, ...fill };
+                  }
                   updateSet(activeEntry.id, activeMv.id, i, "done", ts);
-                  if (!s.done) checkSetPR(activeEntry, activeMv, s);
+                  if (!s.done) checkSetPR(activeEntry, activeMv, logged);
                   if (!s.done && i < activeMv.sets.length - 1) {
                     startTimer(i, restSecs);
                   }
