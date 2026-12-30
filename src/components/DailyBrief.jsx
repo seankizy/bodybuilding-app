@@ -23,8 +23,16 @@ export function DailyBrief({ brief, onClose }) {
     const sh = l.short || {};
     const tint = sh.dir === "up" ? C.warn : C.text;
     return (
-      <div key={i} style={{ display: "flex", justifyContent: "space-between", alignItems: "center", gap: 12, padding: "12px 0", borderTop: first ? "none" : "1px solid rgba(255,255,255,0.08)" }}>
-        <div style={{ fontSize: 16, fontWeight: 600, color: C.text, fontFamily: SANS, minWidth: 0, lineHeight: 1.25 }}>{l.name}</div>
+      <div key={i} style={{ display: "flex", justifyContent: "space-between", alignItems: "flex-start", gap: 14, padding: "13px 0", borderTop: first ? "none" : "1px solid rgba(255,255,255,0.08)" }}>
+        <div style={{ minWidth: 0 }}>
+          <div style={{ fontSize: 16, fontWeight: 600, color: C.text, fontFamily: SANS, lineHeight: 1.25 }}>{l.name}</div>
+          {l.hist?.length > 0 && (
+            <div style={{ fontSize: 12, color: C.textMid, fontFamily: SANS, marginTop: 4, fontVariantNumeric: "tabular-nums" }}>
+              {l.hist.map((h, j) => <span key={j} style={{ color: j === l.hist.length - 1 ? C.text : C.textMid }}>{j ? " \u2192 " : ""}{h.w === "BW" ? "" : h.w + "\u00d7"}{h.r}</span>)}
+            </div>
+          )}
+          {l.coach && <div style={{ fontSize: 12, color: C.textDim, fontFamily: SANS, marginTop: 3, lineHeight: 1.4 }}>{l.coach}</div>}
+        </div>
         <div style={{ textAlign: "right", flexShrink: 0 }}>
           <div style={{ fontSize: 26, fontWeight: 700, color: tint, fontFamily: SANS, lineHeight: 1, fontVariantNumeric: "tabular-nums", letterSpacing: -0.5 }}>
             {sh.dir === "up" ? "\u2191 " : sh.dir === "down" ? "\u2193 " : ""}{sh.big}
@@ -101,6 +109,12 @@ export function DailyBrief({ brief, onClose }) {
               </div>
               {session.isDeload && <div style={{ fontSize: 12, fontWeight: 600, color: warnTint, fontFamily: SANS, marginTop: 8 }}>Deload. Every lift below has its exact weight. RIR 3 to 4, nothing to failure.</div>}
               {session.overdue > 0 && <div style={{ fontSize: 12, fontWeight: 600, color: warnTint, fontFamily: SANS, marginTop: 8 }}>This session was due {session.overdue} day{session.overdue !== 1 ? "s" : ""} ago. Pick it up today.</div>}
+              {session.coach && (
+                <div style={{ marginTop: 12, padding: "10px 12px", borderRadius: 12, background: "rgba(255,255,255,0.04)", borderLeft: `3px solid ${warnTint}` }}>
+                  <div style={{ fontSize: 12, fontWeight: 600, color: warnTint, fontFamily: SANS, marginBottom: 4 }}>Coach</div>
+                  {session.coach.map((t, i) => <div key={i} style={{ fontSize: 13, color: C.text, fontFamily: SANS, lineHeight: 1.45, marginTop: i ? 4 : 0 }}>{t}</div>)}
+                </div>
+              )}
               <div style={{ marginTop: 6 }}>
                 {session.exercises.map((l, i) => details ? liftRow(l, i, i === 0) : shortRow(l, i, i === 0))}
               </div>
