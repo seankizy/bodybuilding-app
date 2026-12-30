@@ -1,4 +1,4 @@
-import { COACH_TARGETS, PROGRAM, coachOrder, resolveExercise } from "../program.js";
+import { COACH_TARGETS, PROGRAM, coachOrder, nameKey, resolveExercise } from "../program.js";
 import { lastMovementByName } from "./movements.js";
 import { CYCLE_DAYS, accessorySetsNeeded, detectPlateau, parseRepRange, prForecast, suggestProgression } from "./training.js";
 import { addDays, daysBetween } from "./checkins.js";
@@ -212,6 +212,28 @@ export function todayPlan(entries, today) {
   if (today >= due) return { kind: "train", day: pos, overdue: daysBetween(due, today) };
   return { kind: "rest", day: pos, due };
 }
+// Display numbers rounded to the nearest 0.5 so kg conversions read cleanly (65 kg shows 143.5, not 143.3).
+export function roundShow(x) {
+  const n = parseFloat(x);
+  if (isNaN(n)) return x;
+  const v = Math.round(n * 2) / 2;
+  return Number.isInteger(v) ? String(v) : v.toFixed(1);
+}
+// Top set from each of the last few sessions of a lift, oldest first, same gym when it has 2+.
+export function liftHistory(entries, name, location = null, n = 4) {
+  const want = nameKey(name);
+  const rows = [];
+  for (const e of [...entries].sort((a, b) => a.date.localeCompare(b.date))) {
+    const mv = (e.movements || []).find(m => m.name && nameKey(m.name) === want);
+    if (!mv) continue;
+    const sets = mv.sets.map(s => ({ w: parseFloat(s.w) || 0, r: parseFloat(s.r) })).filter(s => !isNaN(s.r) && s.r > 0);
+    if (!sets.length) continue;
+    const top = sets.reduce((a, b) => (b.w > a.w || (b.w === a.w && b.r > a.r)) ? b : a);
+    rows.push({ date: e.date, loc: e.location ?? "equinox", w: top.w, r: top.r });
+  }
+  const here = location ? rows.filter(r => r.loc === location) : rows;
+  return (here.length >= 2 ? here : rows).slice(-n);
+}
 export function briefLift(entries, ex, isDeload, location = null) {
   const last = lastMovementByName(entries, ex.name, location);
   let top = null;
@@ -225,7 +247,7 @@ export function briefLift(entries, ex, isDeload, location = null) {
   const sug = suggestProgression(entries, ex.name, ex.reps, ex.type, {
     isDeloadWeek: isDeload, loadStep: ex.loadStep ?? null, bodyweight: !!ex.bodyweight, startWeight: ex.startWeight ?? null, location, setsTarget: ex.sets ?? null,
   });
-  const w = sug?.weight;
+  const w = sug?.weight != null ? roundShow(sug.weight) : sug?.weight;
   let target;
   if (!sug) target = top ? "Match it, then add a rep" : "No history yet. Find a working weight.";
   else if (sug.action === "add_weight") target = `Go up to ${w}, aim for ${range?.min ?? ""}+ reps`;
@@ -243,13 +265,40 @@ export function briefLift(entries, ex, isDeload, location = null) {
   else if (sug.action === "block_start") target = `Start at ${w}, log RIR every set`;
   else target = "Match it, then add a rep";
   const plateau = detectPlateau(entries, ex.name, { bodyweight: !!ex.bodyweight, location, isDeloadWeek: isDeload, type: ex.type, loadStep: ex.loadStep ?? null, repsTarget: ex.reps, setsTarget: ex.sets ?? null });
-  const pr = !isDeload && sug?.action !== "back_off" ? prForecast(entries, ex.name, w ?? top?.w, ex.reps) : null;
+  const pr = !isDeload && sug?.action !== "back_off" ? prForecast(entries, ex.name, sug?.weight ?? top?.w, ex.reps) : null;
+  // One glanceable line for the brief: weight x reps to aim for.
+  const wNum = parseFloat(w);
+  const load = wNum > 0 ? `${w}` : (top && (top.w || 0) > 0 && !sug ? roundShow(top.w) : (ex.bodyweight ? "BW" : null));
+  const nextRep = top ? (range ? Math.min(top.r + 1, range.max) : top.r + 1) : range?.min;
+  // Bold row data: the load as a big number, reps under it, a direction mark.
+  const reps = sug?.action === "add_weight" ? `${range?.min ?? ""}+` : (nextRep != null ? `${nextRep}` : null);
+  let big = load, sub = reps ? `${load === "BW" || !load ? "" : "lb · "}${reps} reps` : null, dir = null;
+  if (!sug && !top) { big = "New"; sub = "find a working weight"; }
+  else if (sug?.action === "add_weight") dir = "up";
+  else if (sug?.action === "back_off") { dir = "down"; sub = "lb · ease back"; }
+  else if (sug?.action === "deload") sub = "lb · easy";
+  else if (sug?.calibrate || sug?.action === "block_start") sub = "lb · start here";
+  if (!big) { big = reps ?? "–"; sub = "reps"; }
+  const short = { big, sub, dir };
+  // What to do on this lift today, in one line.
+  const hist = liftHistory(entries, ex.name, location);
+  const iso = ex.type !== "compound";
+  const effort = iso ? "every set to failure" : "stop 1 to 2 reps short of failure";
+  let coach;
+  if (!sug && !top) coach = `Work up in easy sets to a weight you can do ${range ? range.min + " to " + range.max : ex.reps} times, ${iso ? "then go to failure" : "with 1 to 2 left"}.`;
+  else if (sug?.action === "add_weight") coach = `Go up. Hit ${range?.min ?? ""}+ on set 1, then match it on the rest, ${effort}.`;
+  else if (sug?.action === "back_off") coach = `Drop the weight and rebuild clean reps, ${effort}.`;
+  else if (sug?.action === "deload") coach = "Deload: smooth reps, 3 to 4 in reserve, nothing to failure.";
+  else if (sug?.calibrate) coach = "New machine here. Find the load that fits the rep range, then log it.";
+  else coach = `Same weight, beat ${top?.r ?? "last time's"} reps on set 1, ${effort}.`;
+  if (pr && sug?.action !== "deload") coach += " PR if you get it.";
   return {
     // One voice: when there is a suggestion it already holds the stall advice and load.
     plateau: plateau && !sug ? `Stalled ${plateau.sessions} sessions. ${plateau.fix}` : sug?.stalled ? `Stalled ${sug.stalled} sessions. ${sug.reason.replace(/^No new best[^.]*\. /, "")}` : null,
-    pr: pr ? `PR in reach: ${pr.weight} x ${pr.reps} beats your best (${pr.bestW} x ${pr.bestR})` : null,
+    pr: pr ? `PR in reach: ${roundShow(pr.weight)} x ${pr.reps} beats your best (${roundShow(pr.bestW)} x ${pr.bestR})` : null,
+    short, coach, hist: hist.map(h => ({ w: h.w > 0 ? roundShow(h.w) : "BW", r: h.r, date: h.date })),
     name: ex.name, sets: ex.sets, reps: ex.reps, rest: ex.rest, muscle: ex.muscle,
-    last: top ? ((top.w || 0) > 0 ? `${top.w} x ${top.r}` : `${top.r} reps`) : null,
+    last: top ? ((top.w || 0) > 0 ? `${roundShow(top.w)} x ${top.r}` : `${top.r} reps`) : null,
     lastDate: last?.date ?? null,
     target,
   };
@@ -266,7 +315,7 @@ export function buildDailyBrief({ entries, weightLog, macros, macroTargets, meso
     if (dlSt.status !== "active") return l;
     const p = deloadPlanFor(entries, dl, day, l.name, location ?? "equinox");
     const cue = cueFor(dl, l.name);
-    return p ? { ...l, sets: p.sets, target: `Deload: ${p.text}. RIR 3 to 4, no sets to failure.`, plateau: null, pr: null, cue: cue ? `Next block: ${cue.short}` : null } : l;
+    return p ? { ...l, sets: p.sets, short: { big: p.text, sub: "deload", dir: null }, coach: "Deload: smooth reps, 3 to 4 in reserve, nothing to failure.", target: `Deload: ${p.text}. RIR 3 to 4, no sets to failure.`, plateau: null, pr: null, cue: cue ? `Next block: ${cue.short}` : null } : l;
   };
   const exercisesFor = day => coachOrder(day, PROGRAM[day].exercises.map(ex => resolveExercise(day, ex.id, location) ?? ex), entries);
 
@@ -317,13 +366,29 @@ export function buildDailyBrief({ entries, weightLog, macros, macroTargets, meso
   let weight = { now, prev, delta: null, status: null };
   if (now != null && prev != null) {
     const delta = now - prev;
-    weight = { now, prev, delta, status: delta < 0.4 ? "Under pace" : delta <= 1.1 ? "On pace" : "Above pace" };
+    weight = { now, prev, delta, status: delta < 0.2 ? "Under pace" : delta <= 0.6 ? "On pace" : "Above pace" };
   }
 
-  if (session) session.totalSets = session.exercises.reduce((n, l) => n + (l.sets || 0), 0);
+  if (session) {
+    session.totalSets = session.exercises.reduce((n, l) => n + (l.sets || 0), 0);
+    const ups = session.exercises.filter(l => l.short?.dir === "up").map(l => l.name);
+    const downs = session.exercises.filter(l => l.short?.dir === "down").map(l => l.name);
+    const fresh = session.exercises.filter(l => l.short?.big === "New").map(l => l.name);
+    const list = a => a.length <= 2 ? a.join(" and ") : a.slice(0, -1).join(", ") + " and " + a[a.length - 1];
+    const lines = [];
+    if (session.isDeload) lines.push("Deload day. Every lift at its set weight, 3 to 4 reps in reserve, out in under an hour.");
+    else {
+      lines.push(ups.length ? `Weight goes up on ${list(ups)}. Everything else holds: beat last time's reps.` : "No jumps today. Same weights, beat last time's reps on every lift.");
+      if (downs.length) lines.push(`Ease back on ${list(downs)} and build clean reps.`);
+      if (fresh.length) lines.push(`First time logging ${list(fresh)}: find your working weight.`);
+      lines.push("Compounds stop 1 to 2 reps short of failure. Isolation sets go all the way.");
+    }
+    session.coach = lines;
+  }
   const nutrition = dlSt.status === "active" ? deloadNutrition(weightTrend(weightLog, today).rate) : null;
   return {
     today, kind: plan.kind, headline, quote, nutrition,
+    weighIn: (() => { const t = (weightLog || []).find(x => x.date === today); return t ? { weight: parseFloat(t.weight), unit: t.unit } : null; })(),
     session, recovery, upcoming,
     week: { sessions, sessionTarget: BRIEF_SESSION_TARGET, fedDays, weight },
   };
