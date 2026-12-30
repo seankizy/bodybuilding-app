@@ -487,7 +487,7 @@ function AppInner({ onBrief }) {
   // Daily brief: due on the first open each day and when returning to the app on a
   // new day. Reads the latest state through a ref so it always sees current data.
   const briefCtx = useRef(null);
-  briefCtx.current = { entries, weightLog, macros, macroTargets, mesoOverride, location: newLocation };
+  briefCtx.current = { entries, weightLog, macros, macroTargets, mesoOverride, location: newLocation, weightUnit };
   useEffect(() => {
     if (loading || !onBrief) return;
     const check = () => {
@@ -495,7 +495,17 @@ function AppInner({ onBrief }) {
       let seen = null;
       try { seen = localStorage.getItem("wj_brief_seen"); } catch {}
       if (seen === today) return;
-      try { onBrief(buildDailyBrief({ ...briefCtx.current, today })); } catch (err) { console.warn("[Journal] daily brief failed", err); }
+      const logWeight = v => {
+        const unit = briefCtx.current.weightUnit || "lbs";
+        const entry = { id: Date.now(), date: today, weight: String(v), unit, note: "" };
+        setWeightLog(prev => {
+          const updated = [entry, ...prev.filter(w => w.date !== today)];
+          saveWeights(updated);
+          return updated;
+        });
+        return unit;
+      };
+      try { onBrief({ ...buildDailyBrief({ ...briefCtx.current, today }), logWeight }); } catch (err) { console.warn("[Journal] daily brief failed", err); }
     };
     check();
     const onVis = () => { if (document.visibilityState === "visible") check(); };
