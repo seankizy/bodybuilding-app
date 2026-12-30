@@ -18,13 +18,22 @@ export function DailyBrief({ brief, onClose }) {
     setLogged({ weight: v, unit });
     setWIn("");
   };
-  // Compact row: lift name and the one number to hit. Details live behind a toggle.
-  const shortRow = (l, i, first) => (
-    <div key={i} style={{ display: "flex", justifyContent: "space-between", alignItems: "baseline", gap: 12, padding: "9px 0", borderTop: first ? "none" : "1px solid rgba(255,255,255,0.08)" }}>
-      <div style={{ fontSize: 15, color: C.text, fontFamily: SANS, minWidth: 0, overflow: "hidden", textOverflow: "ellipsis", whiteSpace: "nowrap" }}>{l.name}</div>
-      <div style={{ fontSize: 15, fontWeight: 600, color: String(l.short || "").startsWith("Up to") ? C.warn : C.text, fontFamily: SANS, flexShrink: 0, fontVariantNumeric: "tabular-nums" }}>{l.short}</div>
-    </div>
-  );
+  // Bold row: lift name left, the load big on the right, reps under it.
+  const shortRow = (l, i, first) => {
+    const sh = l.short || {};
+    const tint = sh.dir === "up" ? C.warn : C.text;
+    return (
+      <div key={i} style={{ display: "flex", justifyContent: "space-between", alignItems: "center", gap: 12, padding: "12px 0", borderTop: first ? "none" : "1px solid rgba(255,255,255,0.08)" }}>
+        <div style={{ fontSize: 16, fontWeight: 600, color: C.text, fontFamily: SANS, minWidth: 0, lineHeight: 1.25 }}>{l.name}</div>
+        <div style={{ textAlign: "right", flexShrink: 0 }}>
+          <div style={{ fontSize: 26, fontWeight: 700, color: tint, fontFamily: SANS, lineHeight: 1, fontVariantNumeric: "tabular-nums", letterSpacing: -0.5 }}>
+            {sh.dir === "up" ? "\u2191 " : sh.dir === "down" ? "\u2193 " : ""}{sh.big}
+          </div>
+          {sh.sub && <div style={{ fontSize: 12, color: C.textMid, fontFamily: SANS, marginTop: 4 }}>{sh.sub}</div>}
+        </div>
+      </div>
+    );
+  };
   const wt = week.weight;
   const dateLabel = new Date(brief.today + "T12:00:00").toLocaleDateString("en-US", { weekday: "long", month: "long", day: "numeric" });
   const quoteText = typeof brief.quote === "string" ? brief.quote : brief.quote.q;

@@ -255,14 +255,16 @@ export function briefLift(entries, ex, isDeload, location = null) {
   const wNum = parseFloat(w);
   const load = wNum > 0 ? `${w}` : (top && (top.w || 0) > 0 && !sug ? roundShow(top.w) : (ex.bodyweight ? "BW" : null));
   const nextRep = top ? (range ? Math.min(top.r + 1, range.max) : top.r + 1) : range?.min;
-  let short;
-  if (!sug && !top) short = "Find a working weight";
-  else if (sug?.action === "add_weight") short = `Up to ${load} x ${range?.min ?? ""}+`;
-  else if (sug?.action === "back_off") short = `Ease back to ${load}`;
-  else if (sug?.action === "deload") short = load ? `${load}, easy` : "2 easy sets";
-  else if (sug?.calibrate) short = `Start near ${load}`;
-  else if (sug?.action === "block_start") short = `Start at ${load}`;
-  else short = load ? `${load} x ${nextRep ?? ""}` : `${nextRep ?? ""} reps`;
+  // Bold row data: the load as a big number, reps under it, a direction mark.
+  const reps = sug?.action === "add_weight" ? `${range?.min ?? ""}+` : (nextRep != null ? `${nextRep}` : null);
+  let big = load, sub = reps ? `${load === "BW" || !load ? "" : "lb · "}${reps} reps` : null, dir = null;
+  if (!sug && !top) { big = "New"; sub = "find a working weight"; }
+  else if (sug?.action === "add_weight") dir = "up";
+  else if (sug?.action === "back_off") { dir = "down"; sub = "lb · ease back"; }
+  else if (sug?.action === "deload") sub = "lb · easy";
+  else if (sug?.calibrate || sug?.action === "block_start") sub = "lb · start here";
+  if (!big) { big = reps ?? "–"; sub = "reps"; }
+  const short = { big, sub, dir };
   return {
     // One voice: when there is a suggestion it already holds the stall advice and load.
     plateau: plateau && !sug ? `Stalled ${plateau.sessions} sessions. ${plateau.fix}` : sug?.stalled ? `Stalled ${sug.stalled} sessions. ${sug.reason.replace(/^No new best[^.]*\. /, "")}` : null,
@@ -286,7 +288,7 @@ export function buildDailyBrief({ entries, weightLog, macros, macroTargets, meso
     if (dlSt.status !== "active") return l;
     const p = deloadPlanFor(entries, dl, day, l.name, location ?? "equinox");
     const cue = cueFor(dl, l.name);
-    return p ? { ...l, sets: p.sets, short: p.text, target: `Deload: ${p.text}. RIR 3 to 4, no sets to failure.`, plateau: null, pr: null, cue: cue ? `Next block: ${cue.short}` : null } : l;
+    return p ? { ...l, sets: p.sets, short: { big: p.text, sub: "deload", dir: null }, target: `Deload: ${p.text}. RIR 3 to 4, no sets to failure.`, plateau: null, pr: null, cue: cue ? `Next block: ${cue.short}` : null } : l;
   };
   const exercisesFor = day => coachOrder(day, PROGRAM[day].exercises.map(ex => resolveExercise(day, ex.id, location) ?? ex), entries);
 
