@@ -3,7 +3,7 @@ import { localDateStr } from "./utils.js";
 
 // ── CHECK-INS ────────────────────────────────────────────────────────────────
 // Every 2 weeks from the block start (Mondays: Oct 5, Oct 19, Nov 2, ...), bring
-// the coach report and backup to Claude for review. The check-in that lands in the
+// the coach report and backup to Hark for review. The check-in that lands in the
 // last two weeks of a block doubles as the full program review before the next one.
 export const CHECKIN_ANCHOR = BLOCK_START;
 export const CHECKIN_EVERY_DAYS = 14;
