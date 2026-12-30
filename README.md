@@ -27,10 +27,9 @@ timers fire notifications even when you switch apps, and works offline.
 
 ## Updating the app later
 
-1. Ask Claude to make changes → download the new `workout-journal.jsx`
-2. Replace `src/App.jsx` with the new file
-3. Redeploy to Vercel: go to your project → **Deployments** → drag new folder
-   OR use Vercel CLI: `npx vercel --prod`
+1. Ask Hark (Bodybuilding project) to make changes; it opens a pull request on GitHub
+2. Review the preview, then say merge
+3. Vercel deploys main automatically; swipe the app away and reopen to load it
 
 **Your data is safe** — it lives in localStorage on your phone, completely
 separate from the app code. Redeploying never touches your data.

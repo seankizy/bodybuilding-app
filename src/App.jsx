@@ -3504,7 +3504,7 @@ The totals MUST equal the sum of the items. Do not let the totals disagree with 
         if (!due) {
           return (
             <div style={{ margin: "12px 18px 0", fontSize: 12, color: C.textDim, fontFamily: SANS }}>
-              Next coach check-in with Claude: {fmtShort(next)}
+              Next coach check-in with Hark: {fmtShort(next)}
             </div>
           );
         }
@@ -3520,7 +3520,7 @@ The totals MUST equal the sum of the items. Do not let the totals disagree with 
               {trend.now != null && <div style={{ marginBottom: 4 }}>7-day avg weight: <b>{trend.now.toFixed(1)} lb</b>{trend.before != null ? ` (was ${trend.before.toFixed(1)} two weeks ago)` : ""}</div>}
               <div>{advice.text}</div>
               <div style={{ marginTop: 8, color: C.textMid, fontSize: 12 }}>
-                Export the coach report and backup, then send both to Claude in the Bodybuilding project with a line on energy, sleep, digestion and anything that felt off.
+                Export the coach report and backup, then send both to Hark in the Bodybuilding project with a line on energy, sleep, digestion and anything that felt off.
                 {blockReview ? " This one is the end-of-block review: bring progress photos too, and we'll plan the next block and deload." : ""}
               </div>
             </div>
