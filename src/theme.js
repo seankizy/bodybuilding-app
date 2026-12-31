@@ -14,17 +14,19 @@ export const FS = { title: 32, hero: 44, body: 15, label: 12, input: 16 };
 
 // Stone textures (self-hosted in public/marble). Each value is a complete CSS
 // `background` shorthand, so it drops in anywhere a background color went.
-const stoneBg = name => `url(/marble/${name}.webp) center / cover`;
+// Each one carries a solid fallback color, so a fill never goes black when the
+// texture has not loaded yet (weak signal, first open after a deploy).
+const stoneBg = (name, fallback) => `url(/marble/${name}.webp) center / cover ${fallback}`;
 export const STONE = {
-  nero: stoneBg("nero"),
-  cipollino: stoneBg("cipollino"),        // completed sets, carbs
-  primary: stoneBg("cipollino-btn"),      // Cipollino Verde pre-blended with #d9ddd5 (soft-light) for primary buttons
-  rosa: stoneBg("rosa"),                  // PRs, fat
-  bardiglio: stoneBg("bardiglio"),        // protein, below-MEV volume
-  arabescato: stoneBg("arabescato"),      // productive / in-range volume
-  viola: stoneBg("viola"),                // over-MRV volume, true alerts
-  carrara: stoneBg("carrara"),            // selected chips, active tab, rest timer, progress dots
-  venato: stoneBg("venato"),              // mesocycle / deload banner
+  nero: stoneBg("nero", "#141414"),
+  cipollino: stoneBg("cipollino", "#b9c7b4"),        // completed sets, carbs
+  primary: stoneBg("cipollino-btn", "#cdd5c8"),      // Cipollino Verde pre-blended with #d9ddd5 (soft-light) for primary buttons
+  rosa: stoneBg("rosa", "#e2b4aa"),                  // PRs, fat
+  bardiglio: stoneBg("bardiglio", "#a9b4c4"),        // protein, below-MEV volume
+  arabescato: stoneBg("arabescato", "#e9e8e2"),      // productive / in-range volume
+  viola: stoneBg("viola", "#c9a6be"),                // over-MRV volume, true alerts
+  carrara: stoneBg("carrara", "#d7d4d8"),            // selected chips, active tab, rest timer, progress dots
+  venato: stoneBg("venato", "#dad6d3"),              // mesocycle / deload banner
 };
 // Completed set row: Cipollino under a dark veil so ivory text and inputs still read.
 export const DONE_ROW = `linear-gradient(rgba(10,12,10,0.7), rgba(10,12,10,0.7)), ${STONE.cipollino}`;
