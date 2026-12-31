@@ -1668,10 +1668,22 @@ function AppInner({ onBrief }) {
     // last meal and only wants to know he roughly hit his numbers. One tap logs what
     // is left of today's targets as an approximate last meal, so daily totals and
     // averages reflect what he actually ate. Flagged approx: kept out of food search.
+    // What is left to eat, fitted to calories left (Sean, Dec 30, 2026): calories are the
+    // cap. When a macro runs over (usually protein), its extra calories come off the carbs
+    // and fat still to eat, in proportion, so the split always adds up to kcal left.
+    // Protein still owed is kept first.
+    function leftToEat() {
+      const raw = { p: Math.max(0, targets.p - totals.p), c: Math.max(0, targets.c - totals.c), f: Math.max(0, targets.f - totals.f) };
+      const budget = Math.max(0, targetCals - totals.cal);
+      const pK = Math.min(raw.p * 4, budget);
+      const cfK = raw.c * 4 + raw.f * 9;
+      const room = budget - pK;
+      const k = cfK > room ? (cfK > 0 ? room / cfK : 0) : 1;
+      return { p: pK / 4, c: raw.c * k, f: raw.f * k, trimmed: k < 1 || pK < raw.p * 4 };
+    }
     function closeOutDay() {
-      const p = Math.max(0, Math.round(targets.p - totals.p));
-      const c = Math.max(0, Math.round(targets.c - totals.c));
-      const f = Math.max(0, Math.round(targets.f - totals.f));
+      const lt = leftToEat();
+      const p = Math.round(lt.p), c = Math.round(lt.c), f = Math.round(lt.f);
       if (p + c + f === 0) return;
       const entry = { id: Date.now(), name: "Last meal (approx)", p, c, f, cal: macroCals(p, c, f), approx: true,
         time: new Date().toLocaleTimeString("en-US", { hour: "numeric", minute: "2-digit" }) };
@@ -1968,10 +1980,11 @@ The totals MUST equal the sum of the items. Do not let the totals disagree with 
     // Calories left, split by macro: each segment is the kcal still to come from that
     // macro (protein and carbs 4 per gram, fat 9). Grams inside the segments, kcal under.
     const remainingSplit = () => {
+      const lt = leftToEat();
       const rem = [
-        { key: "Protein", g: Math.max(0, targets.p - totals.p), kcal: Math.max(0, targets.p - totals.p) * 4, color: C.low },
-        { key: "Carbs", g: Math.max(0, targets.c - totals.c), kcal: Math.max(0, targets.c - totals.c) * 4, color: C.success },
-        { key: "Fat", g: Math.max(0, targets.f - totals.f), kcal: Math.max(0, targets.f - totals.f) * 9, color: C.pr },
+        { key: "Protein", g: lt.p, kcal: lt.p * 4, color: C.low },
+        { key: "Carbs", g: lt.c, kcal: lt.c * 4, color: C.success },
+        { key: "Fat", g: lt.f, kcal: lt.f * 9, color: C.pr },
       ];
       const sumKcal = rem.reduce((n, r) => n + r.kcal, 0);
       const calLeft = targetCals - totals.cal;
@@ -1984,7 +1997,7 @@ The totals MUST equal the sum of the items. Do not let the totals disagree with 
             </span>
           </div>
           {sumKcal <= 0 ? (
-            <div style={{ fontSize: 12, color: C.textDim, fontFamily: SANS }}>All three macro targets are hit.</div>
+            <div style={{ fontSize: 12, color: C.textDim, fontFamily: SANS }}>{calLeft <= 0 ? "Calories are hit for today." : "All three macro targets are hit."}</div>
           ) : (
             <>
               <div style={{ display: "flex", gap: 2, height: 30, borderRadius: 8, overflow: "hidden" }}>
@@ -2008,6 +2021,11 @@ The totals MUST equal the sum of the items. Do not let the totals disagree with 
                   </div>
                 ))}
               </div>
+              {lt.trimmed && (
+                <div style={{ fontSize: 12, color: C.textDim, fontFamily: SANS, marginTop: 8, lineHeight: 1.4 }}>
+                  Trimmed to fit your calories, since {["p", "c", "f"].filter(m => totals[m] > targets[m]).map(m => ({ p: "protein", c: "carbs", f: "fat" })[m]).join(" and ") || "a macro"} ran over.
+                </div>
+              )}
             </>
           )}
         </div>
