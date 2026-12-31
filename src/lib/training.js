@@ -466,9 +466,16 @@ function suggestProgressionCore(entries, mvName, repsTarget, type, opts = {}) {
     // Only sets at the top weight count: 15 reps on a lighter back-off set does not
     // earn a jump at the heavier load.
     const atMax = recent.sets.filter(s => s.w >= topSet.w && s.r >= range.max).length;
-    hitTopOfRange = atMax >= need;
+    // Second way up (Sean, Dec 30, 2026): set 1 at the top weight taken to failure
+    // (RIR 0 or not logged) landing 2+ reps past the top of the range. Lets him go
+    // all out on set 1 instead of pacing it to protect the later sets.
+    const first = recent.sets[0];
+    const set1Overshoot = !!first && first.w >= topSet.w && first.r >= range.max + 2 && (first.rir == null || isNaN(first.rir) || first.rir <= 0);
+    hitTopOfRange = atMax >= need || set1Overshoot;
     belowRange = topSet.r < range.min;
-    accessoryProgressNote = `${atMax} of ${recent.sets.length} sets logged at ${range.max}+ reps at ${topSet.w} (need ${need} of your ${prescribed})`;
+    accessoryProgressNote = set1Overshoot && atMax < need
+      ? `Set 1 went ${first.r} reps at ${topSet.w}, 2+ past the top of ${range.max}`
+      : `${atMax} of ${recent.sets.length} sets logged at ${range.max}+ reps at ${topSet.w} (need ${need} of your ${prescribed})`;
     accessoryPrescribed = prescribed;
   }
   // Per-exercise step override (e.g. hip thrust moves in 10 lb jumps only)
