@@ -1669,17 +1669,25 @@ function AppInner({ onBrief }) {
     // is left of today's targets as an approximate last meal, so daily totals and
     // averages reflect what he actually ate. Flagged approx: kept out of food search.
     // What is left to eat, fitted to calories left (Sean, Dec 30, 2026): calories are the
-    // cap. When a macro runs over (usually protein), its extra calories come off the carbs
-    // and fat still to eat, in proportion, so the split always adds up to kcal left.
-    // Protein still owed is kept first.
+    // cap. When a macro runs over (usually protein), its extra calories come off fat first,
+    // down to a 60 g day floor, then off carbs, so training carbs are protected and the
+    // split always adds up to kcal left. Protein still owed is kept first.
+    const FAT_FLOOR = 60;
     function leftToEat() {
       const raw = { p: Math.max(0, targets.p - totals.p), c: Math.max(0, targets.c - totals.c), f: Math.max(0, targets.f - totals.f) };
       const budget = Math.max(0, targetCals - totals.cal);
       const pK = Math.min(raw.p * 4, budget);
-      const cfK = raw.c * 4 + raw.f * 9;
       const room = budget - pK;
-      const k = cfK > room ? (cfK > 0 ? room / cfK : 0) : 1;
-      return { p: pK / 4, c: raw.c * k, f: raw.f * k, trimmed: k < 1 || pK < raw.p * 4 };
+      let cK = raw.c * 4, fK = raw.f * 9;
+      let excess = cK + fK - room;
+      if (excess > 0) {
+        const fMinK = Math.min(raw.f, Math.max(0, FAT_FLOOR - totals.f)) * 9;
+        const fatCut = Math.min(excess, Math.max(0, fK - fMinK));
+        fK -= fatCut; excess -= fatCut;
+        const carbCut = Math.min(excess, cK); cK -= carbCut; excess -= carbCut;
+        if (excess > 0) fK = Math.max(0, fK - excess);
+      }
+      return { p: pK / 4, c: cK / 4, f: fK / 9, trimmed: cK < raw.c * 4 || fK < raw.f * 9 || pK < raw.p * 4 };
     }
     function closeOutDay() {
       const lt = leftToEat();
